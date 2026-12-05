@@ -15,7 +15,6 @@
     .big { font-size: 34px; font-weight: bold; line-height: 1.1; }
     input[type=text] { width: 100%; font-size: 20px; padding: 10px; border-radius: 8px; border: none; text-align: center; margin: 6px 0; }
     input[type=number] { width: 100px; font-size: 18px; padding: 6px; border-radius: 8px; border: none; text-align: right; }
-    input[type=color] { width: 100%; border: none; border-radius: 8px; padding: 0; background: none; }
     input:disabled { opacity: 0.6; }
 
     .bigBtn { width: 100%; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 12px; }
@@ -33,10 +32,10 @@
     #homeError { color: #ffd2d2; min-height: 36px; font-size: 14px; }
     #codeInput { text-transform: uppercase; letter-spacing: 6px; font-size: 26px; }
 
-    /* ---------- MENU + PLAYERS SCREENS ---------- */
+    /* ---------- MENU / PLAYERS / HISTORY SCREENS ---------- */
     #menu, #pscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
                       display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-    #menu h1, #pscreen h1 { margin: 0; font-size: 24px; }
+    #menu h1, #pscreen h1, #hscreen h1 { margin: 0; font-size: 24px; }
     #menuMsg, #pMsg { min-height: 18px; font-size: 14px; color: #fff3b0; }
     #plist { display: flex; flex-direction: column; gap: 8px; }
     .prow { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 8px; }
@@ -45,6 +44,12 @@
     .prow button { font-size: 14px; border-radius: 8px; padding: 9px 10px; color: white; }
     .prow .set { background: #2980b9; }
     .prow .kick { background: #c0392b; }
+
+    #hscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
+               display: flex; flex-direction: column; gap: 10px; }
+    #hlist { flex: 1; min-height: 0; overflow-y: auto; text-align: left; }
+    .hh { font-size: 13px; font-weight: bold; opacity: 0.7; margin: 12px 0 2px; }
+    .hl { font-size: 14px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
 
     /* ---------- SETTINGS SCREEN ---------- */
     #settings { height: 100%; padding: 8px; max-width: 460px; margin: 0 auto;
@@ -58,7 +63,15 @@
                     grid-auto-rows: 1fr; gap: 8px; margin-top: 4px; }
     .chipCell { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
     .chipCell input[type=number] { width: 100%; text-align: center; }
-    .chipCell input[type=color] { flex: 1; min-height: 30px; }
+    .coinWrap { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+    /* Same coin look as the game screen: round, dashed border, bold number */
+    .coinPrev { position: relative; width: 64px; height: 64px;
+                width: min(100cqw, 100cqh, 120px); height: min(100cqw, 100cqh, 120px);
+                border-radius: 50%; border: 3px dashed white; font-weight: bold;
+                font-size: clamp(14px, 26cqmin, 38px);
+                display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .coinPrev input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%;
+                                  opacity: 0; cursor: pointer; border: 0; padding: 0; }
     #settingsError { color: #ffd2d2; min-height: 18px; font-size: 13px; }
 
     /* ---------- GAME SCREEN ---------- */
@@ -77,9 +90,9 @@
     .pcard.me { border-color: #f1c40f; }
     .pcard.sel { background: #2980b9; }
     .pcard.folded { opacity: 0.45; }
+    .pcard.noelig { opacity: 0.35; }
     .pcard.turn { background: #d4a000; color: black; border-color: white; opacity: 1; }
 
-    /* Position chips: all in the top-right corner of the name card. */
     .badges { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; }
     .badge { width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: bold; line-height: 16px; color: white; }
     .bD { background: white; color: black; }
@@ -134,11 +147,20 @@
     <h1>Menu</h1>
     <div id="menuMsg"></div>
     <button class="bigBtn secondary menuBtn" onclick="openGameSettings()">Game settings</button>
+    <button class="bigBtn secondary menuBtn" onclick="openHistory()">Hand history</button>
+    <button class="bigBtn secondary menuBtn" id="mSound" onclick="toggleSound()">Sound: On</button>
     <button class="bigBtn secondary menuBtn" id="mPlayers" onclick="openPlayers()">Players &amp; chips (host)</button>
     <button class="bigBtn secondary menuBtn" id="mRebuy" onclick="rebuy()">Rebuy</button>
     <button class="bigBtn secondary menuBtn" id="mUndo" onclick="undoLast()">Undo last action (host)</button>
     <button class="bigBtn danger menuBtn" onclick="leaveSeatConfirm()">Leave room</button>
     <button class="bigBtn start" onclick="show('game')">Back to game</button>
+  </div>
+
+  <!-- ================= HISTORY SCREEN ================= -->
+  <div id="hscreen" class="hidden">
+    <h1>Hand history</h1>
+    <div id="hlist"></div>
+    <button class="bigBtn secondary menuBtn" onclick="show('menu')">Back</button>
   </div>
 
   <!-- ================= PLAYERS SCREEN (host) ================= -->
@@ -162,7 +184,7 @@
     </div>
 
     <div class="box" id="chipBox">
-      <div class="label">CHIP VALUES (tap a color to change it)</div>
+      <div class="label">CHIPS (tap a coin to change its color)</div>
       <div id="chipSettings"></div>
     </div>
 
@@ -190,14 +212,14 @@
     <div id="players"></div>
 
     <div class="box">
-      <div class="label">RAISE BY: <b id="raiseAmt">0</b></div>
+      <div class="label">RAISE BY: <b id="raiseAmt">0</b><span id="minRaiseTxt"></span></div>
       <div id="raiseRow"></div>
     </div>
 
     <div id="actions">
       <button class="fold" id="btnFold" onclick="fold()">Fold</button>
       <button class="call" id="btnCall" onclick="callOrCheck()">Check</button>
-      <button class="raise" id="btnRaise" onclick="raise()">Raise</button>
+      <button class="raise" id="btnRaise" onclick="raise()">Bet</button>
       <button class="allin" id="btnAllIn" onclick="allIn()">ALL IN</button>
     </div>
 
@@ -233,7 +255,7 @@
     const $ = id => document.getElementById(id);
     const NOT_READY = "Firebase isn't set up yet. Paste your firebaseConfig into the code.";
     const PHASES = ["Pre-flop", "Flop", "Turn", "River", "Showdown"];
-    const SCREENS = ["home", "settings", "game", "menu", "pscreen"];
+    const SCREENS = ["home", "settings", "game", "menu", "pscreen", "hscreen"];
 
     // ---------- Connect to Firebase ----------
     let db = null;
@@ -254,8 +276,45 @@
     let wasMyTurn = false;
     let lastChipsJson = "";
     let lastPlayersSig = "";
+    let lastLogSig = "";
     let leavingSelf = false;
     let setupMode = "create";  // create | edit | view
+
+    // ---------- Sound ----------
+    let soundOn = true;
+    try { soundOn = localStorage.getItem("pokerSound") !== "off"; } catch (e) {}
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!audioCtx) { let AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+    }
+    document.addEventListener("pointerdown", unlockAudio);
+    document.addEventListener("touchstart", unlockAudio);
+    function chime() {
+      if (!soundOn || !audioCtx) return;
+      try {
+        let t = audioCtx.currentTime;
+        [660, 880].forEach((f, i) => {
+          let o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "sine"; o.frequency.value = f;
+          let s = t + i * 0.18;
+          g.gain.setValueAtTime(0.0001, s);
+          g.gain.exponentialRampToValueAtTime(0.25, s + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, s + 0.35);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(s); o.stop(s + 0.4);
+        });
+      } catch (e) {}
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      try { localStorage.setItem("pokerSound", soundOn ? "on" : "off"); } catch (e) {}
+      unlockAudio();
+      if (soundOn) chime();
+      updateMenu();
+    }
 
     // ---------- Default settings ----------
     const DEFAULTS = {
@@ -286,6 +345,8 @@
     }
     function visible(id) { return !$(id).classList.contains("hidden"); }
 
+    // Text and chip-border color that contrasts with a chip color
+    // (light chips get black, dark chips get white)
     function textColorFor(hex) {
       let r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
       return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? "black" : "white";
@@ -336,7 +397,7 @@
         await db.ref("rooms/" + code).set({
           host: id, settings: s, pot: 0, currentBet: 0, hand: 0, live: false,
           msg: "Room " + code + " is open. Host taps Deal hand when everyone has joined.",
-          players: { [id]: { name: myName, stack: s.startStack, bet: 0, folded: false, acted: false, order: Date.now() } }
+          players: { [id]: { name: myName, stack: s.startStack, bet: 0, total: 0, folded: false, acted: false, order: Date.now() } }
         });
         myId = id;
         sessionStorage.setItem("pokerPid_" + code, id);
@@ -365,7 +426,7 @@
           while (taken.includes(finalName)) finalName = n + " " + k++;
           // Joining mid-hand? You sit out until the next deal.
           await db.ref("rooms/" + code + "/players/" + myId).set({
-            name: finalName, stack: r.settings.startStack, bet: 0, folded: !!r.live, acted: false, order: Date.now()
+            name: finalName, stack: r.settings.startStack, bet: 0, total: 0, folded: !!r.live, acted: false, order: Date.now()
           });
           await db.ref("rooms/" + code + "/msg").set(finalName + " joined" + (r.live ? " (plays next hand)." : "."));
           sessionStorage.setItem("pokerPid_" + code, myId);
@@ -377,7 +438,8 @@
     function enterRoom(code) {
       roomCode = code;
       roomRef = db.ref("rooms/" + code);
-      lastChipsJson = ""; lastPlayersSig = ""; selectedIds = []; raiseAmount = 0; wasMyTurn = false; leavingSelf = false;
+      lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = "";
+      selectedIds = []; raiseAmount = 0; wasMyTurn = false; leavingSelf = false;
       roomRef.on("value", snap => {
         if (leavingSelf) { leaveRoom(""); return; }
         let r = snap.val();
@@ -392,7 +454,8 @@
     function leaveRoom(msg) {
       if (roomRef) roomRef.off();
       roomRef = null; room = null; myId = null; roomCode = "";
-      selectedIds = []; raiseAmount = 0; lastChipsJson = ""; lastPlayersSig = ""; wasMyTurn = false;
+      selectedIds = []; raiseAmount = 0; lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = ""; wasMyTurn = false;
+      document.title = "Poker Chips";
       $("homeError").innerText = msg || "";
       show("home");
     }
@@ -418,6 +481,7 @@
       $("mUndo").classList.toggle("hidden", !isHost);
       $("mUndo").disabled = !room.undo;
       $("mRebuy").innerText = "Rebuy (+" + room.settings.startStack + ")";
+      $("mSound").innerText = "Sound: " + (soundOn ? "On" : "Off");
     }
 
     function openGameSettings() {
@@ -429,7 +493,7 @@
         if (r.live && !p.folded) return false;   // can't rebuy while you're in a hand
         p.stack += r.settings.startStack;
         delete r.undo;
-        r.msg = p.name + " rebought " + r.settings.startStack + ".";
+        say(r, p.name + " rebought " + r.settings.startStack + ".");
       }).then(res => {
         $("menuMsg").innerText = res && res.committed
           ? "Rebuy added."
@@ -447,15 +511,15 @@
         Object.keys(cur).forEach(id => {
           if (!prev.players[id]) {
             prev.players[id] = cur[id];
-            if (prev.live) { prev.players[id].folded = true; prev.players[id].bet = 0; }
+            if (prev.live) { prev.players[id].folded = true; prev.players[id].bet = 0; prev.players[id].total = 0; }
           }
         });
         prev.settings = r.settings;
         prev.host = r.host;
-        prev.msg = "Host undid the last action.";
         delete prev.undo;
         Object.keys(r).forEach(k => { delete r[k]; });
         Object.assign(r, prev);
+        say(r, "Host undid the last action.");
       }).then(res => {
         $("menuMsg").innerText = res && res.committed ? "Undone." : "Nothing to undo.";
       });
@@ -478,6 +542,34 @@
         try { sessionStorage.removeItem("pokerPid_" + code); } catch (e) {}
         leaveRoom("");
       }).catch(() => { leavingSelf = false; });
+    }
+
+    // =====================================================
+    // HAND HISTORY
+    // =====================================================
+    function openHistory() { lastLogSig = ""; renderHistory(); show("hscreen"); }
+
+    function renderHistory() {
+      if (!room) return;
+      let log = room.log ? Object.values(room.log) : [];
+      let sig = log.length + ":" + (log.length ? log[log.length - 1].t : "");
+      if (sig === lastLogSig) return;
+      lastLogSig = sig;
+      let box = $("hlist");
+      box.innerHTML = "";
+      if (!log.length) { box.textContent = "Nothing yet. Actions will show up here."; return; }
+      let lastHand = null;
+      for (let i = log.length - 1; i >= 0; i--) {          // newest first
+        let e = log[i];
+        if (e.h !== lastHand) {
+          lastHand = e.h;
+          let h = document.createElement("div"); h.className = "hh";
+          h.textContent = e.h ? "Hand " + e.h : "Lobby";
+          box.appendChild(h);
+        }
+        let l = document.createElement("div"); l.className = "hl"; l.textContent = e.t;
+        box.appendChild(l);
+      }
     }
 
     // =====================================================
@@ -527,7 +619,7 @@
         if (r.host !== myId || !r.players[id]) return false;
         r.players[id].stack = v;
         delete r.undo;
-        r.msg = "Host set " + r.players[id].name + "'s stack to " + v + ".";
+        say(r, "Host set " + r.players[id].name + "'s stack to " + v + ".");
       }).then(res => { $("pMsg").innerText = res && res.committed ? "Saved." : "Couldn't save."; });
     }
 
@@ -538,15 +630,17 @@
         if (r.host !== myId || id === myId || !r.players[id]) return false;
         let nm = r.players[id].name;
         removeFromRoom(r, id);
-        r.msg = "Host removed " + nm + ".";
+        say(r, "Host removed " + nm + ".");
       }).then(res => { $("pMsg").innerText = res && res.committed ? "Removed." : "Couldn't remove."; });
     }
 
-    // Take a player out of the room (works mid-hand: they fold first)
+    // Take a player out of the room (works mid-hand: they fold first).
+    // Chips they already put in stay in the pot.
     function removeFromRoom(r, id) {
       let p = r.players[id];
       if (!p) return;
       let ids = seatOrder(r);
+      let put = p.total || 0;
       if (r.host === id) {
         let nh = nextAfter(r, id, x => x !== id);
         if (nh) r.host = nh;
@@ -559,6 +653,8 @@
         p.folded = true;
         let stillIn = ids.filter(x => !r.players[x].folded);
         if (r.turn === id || stillIn.length <= 1) advance(r, id);
+        // their chips stay in the pot as "dead money" (goes into the main pot)
+        if (r.live && !r.pots && put > 0) r.dead = (r.dead || 0) + put;
       }
       delete r.players[id];
       delete r.undo;
@@ -573,6 +669,17 @@
       show("settings");
     }
 
+    // Update one coin preview from its number and color inputs
+    function refreshCoin(i) {
+      let col = $("chipCol" + i).value;
+      let tc = textColorFor(col);
+      let el = $("coin" + i);
+      el.style.background = col;
+      el.style.color = tc;
+      el.style.borderColor = tc;
+      $("coinTxt" + i).textContent = $("chipVal" + i).value || "?";
+    }
+
     function fillSettingsForm() {
       let src = setupMode === "create" ? localSettings : room.settings;
       let locked = setupMode === "view";
@@ -581,14 +688,23 @@
       $("setBB").value = src.bigBlind;
       for (let id of ["setStack", "setSB", "setBB"]) $(id).disabled = locked;
 
+      let chips = Object.values(src.chips);
       let html = "";
-      Object.values(src.chips).forEach((c, i) => {
+      chips.forEach((c, i) => {
         html += '<div class="chipCell">' +
+          '<div class="coinWrap"><label class="coinPrev" id="coin' + i + '">' +
+            '<span id="coinTxt' + i + '"></span>' +
+            '<input type="color" id="chipCol' + i + '" value="' + c.color + '"' + (locked ? " disabled" : "") + '>' +
+          '</label></div>' +
           '<input type="number" id="chipVal' + i + '" min="1" value="' + c.value + '"' + (locked ? " disabled" : "") + '>' +
-          '<input type="color" id="chipCol' + i + '" value="' + c.color + '"' + (locked ? " disabled" : "") + '>' +
           '</div>';
       });
       $("chipSettings").innerHTML = html;
+      chips.forEach((c, i) => {
+        refreshCoin(i);
+        $("chipCol" + i).addEventListener("input", () => refreshCoin(i));
+        $("chipVal" + i).addEventListener("input", () => refreshCoin(i));
+      });
       $("settingsError").innerText = "";
 
       $("setupHint").innerText =
@@ -647,8 +763,17 @@
     }
 
     // =====================================================
-    // TURN ORDER HELPERS
+    // HELPERS: log, turn order, pots
     // =====================================================
+    // Set the on-screen message AND add it to the hand history
+    function say(r, text) {
+      r.msg = text;
+      let log = r.log ? Object.values(r.log) : [];
+      log.push({ h: r.hand || 0, t: text });
+      if (log.length > 200) log = log.slice(-200);
+      r.log = log;
+    }
+
     function seatOrder(r) {
       return Object.keys(r.players).sort((a, b) => r.players[a].order - r.players[b].order);
     }
@@ -667,8 +792,91 @@
 
     function endHand(r) {
       r.live = false; r.turn = null; r.phase = null; r.currentBet = 0;
-      r.sb = null; r.bb = null;   // the S and B chips go away between hands
-      Object.keys(r.players).forEach(id => { r.players[id].bet = 0; r.players[id].acted = false; });
+      r.sb = null; r.bb = null;                // S and B chips go away between hands
+      r.pots = null; r.potIdx = null; r.dead = 0;
+      Object.keys(r.players).forEach(id => {
+        r.players[id].bet = 0; r.players[id].total = 0; r.players[id].acted = false;
+      });
+    }
+
+    function potsArr(r) { return r.pots ? Object.values(r.pots) : []; }
+
+    function sameSet(a, b) {
+      return a.length === b.length && a.slice().sort().join(",") === b.slice().sort().join(",");
+    }
+
+    // Split everything in the middle into a main pot and side pots.
+    // Each pot lists who is allowed to win it (people who haven't folded
+    // and put in at least that much).
+    function computePots(r) {
+      let ids = Object.keys(r.players);
+      let tot = id => r.players[id].total || 0;
+      let levels = [...new Set(ids.map(tot).filter(t => t > 0))].sort((a, b) => a - b);
+      let pots = [], prev = 0, carry = 0;
+      levels.forEach(L => {
+        let amount = carry; carry = 0;
+        ids.forEach(id => { amount += Math.min(tot(id), L) - Math.min(tot(id), prev); });
+        prev = L;
+        let elig = ids.filter(id => !r.players[id].folded && tot(id) >= L);
+        if (!elig.length) { carry = amount; return; }
+        let last = pots[pots.length - 1];
+        if (last && sameSet(last.elig, elig)) last.amount += amount;   // same people: one pot
+        else pots.push({ amount: amount, elig: elig });
+      });
+      if (carry > 0 && pots.length) pots[pots.length - 1].amount += carry;
+      if (r.dead && pots.length) pots[0].amount += r.dead;            // chips from removed players
+      return pots;
+    }
+
+    function potLabel(r) {
+      let pots = potsArr(r), i = r.potIdx || 0, p = pots[i];
+      if (!p) return "";
+      let name = pots.length === 1 ? "Pot" : (i === 0 ? "Main pot" : "Side pot " + i);
+      return name + " " + p.amount;
+    }
+
+    function currentElig() {
+      if (!room || !room.pots) return [];
+      let p = potsArr(room)[room.potIdx || 0];
+      return p ? Object.values(p.elig || {}).filter(id => room.players[id]) : [];
+    }
+
+    function payOut(r, winners, amount, label) {
+      let share = Math.floor(amount / winners.length);
+      let extra = amount - share * winners.length;
+      winners.forEach((id, i) => { r.players[id].stack += share + (i === 0 ? extra : 0); });
+      r.pot = Math.max(0, (r.pot || 0) - amount);
+      let pre = label ? label + ": " : "";
+      if (winners.length === 1) {
+        say(r, pre + r.players[winners[0]].name + " won " + amount + "!");
+      } else {
+        say(r, pre + "Split: " + winners.map(id => r.players[id].name).join(", ") + " get " + share + " each" +
+               (extra ? " (+" + extra + " extra to " + r.players[winners[0]].name + ")" : "") + ".");
+      }
+    }
+
+    // Pots with only one eligible player (like an uncalled bet) pay out by themselves.
+    // When every pot is paid, the hand ends.
+    function autoSettle(r) {
+      r.potIdx = r.potIdx || 0;
+      let pots = potsArr(r);
+      while (r.potIdx < pots.length) {
+        let pot = pots[r.potIdx];
+        let elig = Object.values(pot.elig || {}).filter(id => r.players[id]);
+        if (elig.length === 1) {
+          payOut(r, [elig[0]], pot.amount, pots.length > 1 ? (r.potIdx === 0 ? "Main pot" : "Side pot " + r.potIdx) : "");
+          r.potIdx++;
+        } else if (elig.length === 0) {
+          // everyone eligible left the room: roll it into the next pot, or pay someone still in
+          if (r.potIdx + 1 < pots.length) { pots[r.potIdx + 1].amount += pot.amount; }
+          else {
+            let rest = Object.keys(r.players).filter(id => !r.players[id].folded);
+            if (rest.length) payOut(r, [rest[0]], pot.amount, "");
+          }
+          r.potIdx++;
+        } else break;
+      }
+      if (r.potIdx >= pots.length) endHand(r);
     }
 
     // Called after every action: figure out who goes next, or end the round/hand.
@@ -679,7 +887,8 @@
       let stillIn = ids.filter(id => !r.players[id].folded);
       if (stillIn.length <= 1) {
         let w = r.players[stillIn[0]];
-        if (w) { w.stack += (r.pot || 0); r.msg = w.name + " wins " + (r.pot || 0) + " (everyone else folded)."; }
+        let pot = r.pot || 0;
+        if (w) { w.stack += pot; say(r, w.name + " wins " + pot + " (everyone else folded)."); }
         r.pot = 0;
         endHand(r);
         return;
@@ -702,13 +911,17 @@
         // Betting round is over: move to the next street.
         r.phase = (r.phase || 0) + 1;
         r.currentBet = 0;
+        r.minRaise = r.settings.bigBlind;
         ids.forEach(id => { r.players[id].bet = 0; r.players[id].acted = false; });
         if (r.phase > 3) {
           r.turn = null;
-          r.msg = "Showdown! Host: tap the winner(s), then Award pot.";
+          r.pots = computePots(r);
+          r.potIdx = 0;
+          autoSettle(r);
+          if (r.live) say(r, "Showdown! Host: " + potLabel(r) + " - tap the winner(s), then Pay.");
           return;
         }
-        r.msg = PHASES[r.phase] + ": betting starts.";
+        say(r, PHASES[r.phase] + ": betting starts.");
         fromId = r.dealer;   // after the flop, action starts left of the dealer
       }
     }
@@ -750,8 +963,13 @@
       amount = Math.min(amount, p.stack);   // can't bet more than you have
       p.stack -= amount;
       p.bet = (p.bet || 0) + amount;
+      p.total = (p.total || 0) + amount;    // everything you've put in this hand (for side pots)
       r.pot = (r.pot || 0) + amount;
-      if (p.bet > (r.currentBet || 0)) r.currentBet = p.bet;
+      if (p.bet > (r.currentBet || 0)) {
+        let inc = p.bet - (r.currentBet || 0);
+        if (inc > (r.minRaise || 0)) r.minRaise = inc;   // next raise must be at least this big
+        r.currentBet = p.bet;
+      }
       return amount;
     }
 
@@ -762,18 +980,31 @@
     function callOrCheck() {
       turnAct((r, p) => {
         let need = (r.currentBet || 0) - (p.bet || 0);
-        if (need <= 0) { r.msg = p.name + " checked."; }
-        else { let paid = putIn(r, p, need); r.msg = p.name + " called " + paid + "."; }
+        if (need <= 0) { say(r, p.name + " checked."); }
+        else {
+          let paid = putIn(r, p, need);
+          say(r, p.name + " called " + paid + (paid < need ? " (ALL IN)." : "."));
+        }
       });
     }
 
     function raise() {
       let amt = raiseAmount;
       if (amt <= 0) { flash("Pick a raise amount with the chips first."); return; }
+      let me = room.players[myId];
+      let needNow = Math.max(0, (room.currentBet || 0) - (me.bet || 0));
+      let minNow = room.minRaise || room.settings.bigBlind;
+      if (amt < minNow && needNow + amt < me.stack) {
+        flash("Minimum " + (room.currentBet > 0 ? "raise" : "bet") + " is " + minNow + ". Add more chips, or go ALL IN.");
+        return;
+      }
       turnAct((r, p) => {
         let need = Math.max(0, (r.currentBet || 0) - (p.bet || 0));
+        let minR = r.minRaise || r.settings.bigBlind;
+        if (amt < minR && need + amt < p.stack) return false;
+        let hadBet = (r.currentBet || 0) > 0;
         putIn(r, p, need + amt);
-        r.msg = p.name + " raised by " + amt + ".";
+        say(r, p.name + (p.stack === 0 ? " is ALL IN, " : " ") + (hadBet ? "raised to " : "bet ") + p.bet + ".");
       });
       raiseAmount = 0; render();
     }
@@ -783,29 +1014,33 @@
         let all = p.stack;
         if (all <= 0) return false;
         putIn(r, p, all);
-        r.msg = p.name + " went ALL IN with " + all + "!";
+        say(r, p.name + " went ALL IN (" + p.bet + " this round).");
       });
       raiseAmount = 0; render();
     }
 
     function fold() {
-      turnAct((r, p) => { p.folded = true; r.msg = p.name + " folded."; });
+      turnAct((r, p) => { p.folded = true; say(r, p.name + " folded."); });
     }
 
     // ----- Host-only actions -----
     function dealHand() {
+      let withChips = Object.values(room.players).filter(p => p.stack > 0).length;
+      if (withChips < 2) { flash("Need at least 2 players with chips to deal."); return; }
       act(r => {
         if (r.host !== myId || r.live) return false;
         let ids = seatOrder(r);
         ids.forEach(id => {
           let p = r.players[id];
-          p.bet = 0; p.acted = false; p.folded = p.stack <= 0;   // busted players sit out
+          p.bet = 0; p.total = 0; p.acted = false; p.folded = p.stack <= 0;   // busted players sit out
         });
         let inHand = id => !r.players[id].folded;
         let count = ids.filter(inHand).length;
-        if (count < 2) { r.msg = "Need at least 2 players with chips to deal."; return false; }
+        if (count < 2) return false;
 
         r.pot = 0; r.currentBet = 0; r.phase = 0; r.live = true;
+        r.pots = null; r.potIdx = null; r.dead = 0;
+        r.minRaise = r.settings.bigBlind;
         r.hand = (r.hand || 0) + 1;
         r.dealer = nextAfter(r, r.dealer, inHand);   // the D chip moves one seat
 
@@ -816,7 +1051,7 @@
 
         putIn(r, r.players[sb], r.settings.smallBlind);
         putIn(r, r.players[bb], r.settings.bigBlind);
-        r.msg = "Hand " + r.hand + ": " + r.players[sb].name + " small blind, " + r.players[bb].name + " big blind.";
+        say(r, "Hand " + r.hand + ": " + r.players[sb].name + " small blind, " + r.players[bb].name + " big blind.");
         advance(r, bb);   // first to act is the next player after the big blind
       }, true);
       selectedIds = []; raiseAmount = 0; render();
@@ -828,29 +1063,29 @@
         let id = r.turn;
         let p = r.players[id];
         let need = (r.currentBet || 0) - (p.bet || 0);
-        if (need <= 0) { r.msg = "Host skipped " + p.name + " (check)."; }
-        else { p.folded = true; r.msg = "Host skipped " + p.name + " (fold)."; }
+        if (need <= 0) { say(r, "Host skipped " + p.name + " (check)."); }
+        else { p.folded = true; say(r, "Host skipped " + p.name + " (fold)."); }
         p.acted = true;
         advance(r, id);
       }, true);
     }
 
+    // Pay the current pot (main pot first, then each side pot) to the tapped winner(s)
     function awardPot() {
-      if (!selectedIds.length) { flash("Tap the winner(s) first."); return; }
-      let picked = selectedIds.slice();
+      let elig = currentElig();
+      let picked = selectedIds.filter(id => elig.includes(id));
+      if (!picked.length) { flash("Tap the winner(s) first."); return; }
       act(r => {
-        if (r.host !== myId) return false;
-        let w = picked.filter(id => r.players[id]);
+        if (r.host !== myId || !r.pots) return false;
+        let pots = potsArr(r), idx = r.potIdx || 0, pot = pots[idx];
+        if (!pot) return false;
+        let el = Object.values(pot.elig || {}).filter(id => r.players[id]);
+        let w = picked.filter(id => el.includes(id));
         if (!w.length) return false;
-        let pot = r.pot || 0;
-        let share = Math.floor(pot / w.length);
-        let extra = pot - share * w.length;
-        w.forEach((id, i) => { r.players[id].stack += share + (i === 0 ? extra : 0); });
-        r.msg = w.length === 1
-          ? r.players[w[0]].name + " won " + pot + "!"
-          : "Pot split: " + w.map(id => r.players[id].name).join(", ") + " get " + share + " each.";
-        r.pot = 0;
-        endHand(r);
+        payOut(r, w, pot.amount, pots.length > 1 ? (idx === 0 ? "Main pot" : "Side pot " + idx) : "");
+        r.potIdx = idx + 1;
+        autoSettle(r);
+        if (r.live && r.pots) r.msg = r.msg + " Next: " + potLabel(r) + ".";
       }, true);
       selectedIds = []; raiseAmount = 0; render();
     }
@@ -862,11 +1097,13 @@
       let row = $("raiseRow");
       row.innerHTML = "";
       Object.values(room.settings.chips).forEach(c => {
+        let tc = textColorFor(c.color);
         let b = document.createElement("button");
         b.className = "chip";
         b.innerText = c.value;
         b.style.background = c.color;
-        b.style.color = textColorFor(c.color);
+        b.style.color = tc;
+        b.style.borderColor = tc;          // black dashes on light chips, white on dark ones
         b.onclick = () => addChip(c.value);
         row.appendChild(b);
       });
@@ -880,14 +1117,16 @@
     function renderPlayers() {
       let box = $("players");
       box.innerHTML = "";
-      selectedIds = selectedIds.filter(id => room.players[id]);
+      let elig = room.pots ? currentElig() : null;     // only set at showdown
+      selectedIds = selectedIds.filter(id => room.players[id] && (!elig || elig.includes(id)));
       let ids = Object.keys(room.players).sort((a, b) => room.players[a].order - room.players[b].order);
       ids.forEach(id => {
         let p = room.players[id];
         let isTurn = room.live && room.turn === id;
         let card = document.createElement("div");
         card.className = "pcard" + (id === myId ? " me" : "") + (p.folded ? " folded" : "") +
-                         (selectedIds.includes(id) ? " sel" : "") + (isTurn ? " turn" : "");
+                         (selectedIds.includes(id) ? " sel" : "") + (isTurn ? " turn" : "") +
+                         (elig && !elig.includes(id) ? " noelig" : "");
         card.dataset.id = id;
 
         let n = document.createElement("div"); n.className = "pname";
@@ -920,7 +1159,7 @@
         box.appendChild(card);
       });
       $("btnAward").innerText =
-        selectedIds.length === 0 ? "Award pot" :
+        selectedIds.length === 0 ? "Pick winner" :
         selectedIds.length === 1 ? "Pay " + room.players[selectedIds[0]].name :
         "Split " + selectedIds.length + " ways";
     }
@@ -932,16 +1171,19 @@
       let isHost = room.host === myId;
       let need = Math.max(0, (room.currentBet || 0) - (me.bet || 0));
       let myTurn = !!room.live && room.turn === myId && !me.folded && me.stack > 0 && connected;
+      let minR = room.minRaise || S.bigBlind;
 
       $("pot").innerText = room.pot || 0;
       $("toCall").innerText = need;
       $("stack").innerText = me.stack;
       $("raiseAmt").innerText = raiseAmount;
+      $("minRaiseTxt").innerText = room.live && room.turn ? "  (min " + minR + ")" : "";
       $("roomLabel").innerText = roomCode;
       $("blindInfo").innerText = "Blinds " + S.smallBlind + "/" + S.bigBlind +
                                  (room.live ? " \u00b7 " + PHASES[room.phase || 0] : "");
       $("message").innerText = connected ? (room.msg || "") : "Reconnecting...";
       $("btnCall").innerText = need === 0 ? "Check" : "Call " + Math.min(need, me.stack);
+      $("btnRaise").innerText = (room.currentBet || 0) > 0 ? "Raise" : "Bet";
 
       // Turn bar
       let bar = $("turnBar"), t;
@@ -949,13 +1191,19 @@
       else if (room.turn) {
         let tp = room.players[room.turn];
         t = myTurn ? "\u25B6 YOUR TURN" : "Waiting for " + (tp ? tp.name : "...") + "...";
-      } else t = "Showdown: host picks the winner";
+      } else if (room.pots) {
+        t = isHost ? potLabel(room) + ": pick winner(s)" : "Showdown: " + potLabel(room);
+      } else t = "Showdown";
       bar.innerText = t;
       bar.classList.toggle("mine", myTurn);
 
-      // Buzz the phone when your turn starts (works on Android)
-      if (myTurn && !wasMyTurn) { try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {} }
+      // Your turn: chime + buzz (vibration works on Android only) + tab title
+      if (myTurn && !wasMyTurn) {
+        chime();
+        try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {}
+      }
       wasMyTurn = myTurn;
+      document.title = myTurn ? "\u25B6 Your turn!" : "Poker Chips";
 
       // Action buttons only work on your turn
       for (let id of ["btnFold", "btnCall", "btnRaise", "btnAllIn"]) $(id).disabled = !myTurn;
@@ -964,15 +1212,16 @@
       $("hand").classList.toggle("hidden", !isHost);
       $("btnDeal").classList.toggle("hidden", !!room.live);
       $("btnSkip").classList.toggle("hidden", !(room.live && room.turn));
-      $("btnAward").classList.toggle("hidden", !room.live);
+      $("btnAward").classList.toggle("hidden", !(room.live && room.pots));
 
       let chipsJson = JSON.stringify(S.chips);
       if (chipsJson !== lastChipsJson) { lastChipsJson = chipsJson; buildChipButtons(); }
 
       renderPlayers();
 
-      // Keep the menu and players screens fresh if they're open
+      // Keep the other screens fresh if they're open
       if (visible("menu")) updateMenu();
+      if (visible("hscreen")) renderHistory();
       if (visible("pscreen")) {
         if (!isHost) show("menu"); else renderPlayersList();
       }
@@ -982,10 +1231,11 @@
     // START UP
     // =====================================================
     $("players").onclick = e => {
-      if (!room || room.host !== myId) return;       // only the host picks winners
+      if (!room || room.host !== myId || !room.pots) return;   // host picks winners at showdown
       let card = e.target.closest(".pcard");
       if (!card) return;
       let id = card.dataset.id;
+      if (!currentElig().includes(id)) return;                 // not eligible for this pot
       selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : selectedIds.concat(id);
       render();
     };
