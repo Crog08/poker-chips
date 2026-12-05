@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Poker Chips</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: sans-serif; text-align: center; background: #0b6623; color: white; height: 100dvh; }
+    button { border: none; }
+    button:disabled { opacity: 0.4; }
+    .hidden { display: none !important; }
+    .box { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 8px; }
+    .label { font-size: 12px; opacity: 0.8; }
+    .big { font-size: 34px; font-weight: bold; line-height: 1.1; }
+    input[type=text] { width: 100%; font-size: 20px; padding: 10px; border-radius: 8px; border: none; text-align: center; margin: 6px 0; }
+    input[type=number] { width: 100px; font-size: 18px; padding: 6px; border-radius: 8px; border: none; text-align: right; }
+    input[type=color] { width: 100%; border: none; border-radius: 8px; padding: 0; background: none; }
+    input:disabled { opacity: 0.6; }
+
+    .bigBtn { width: 100%; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 12px; }
+    .start { background: #f1c40f; color: black; }
+    .secondary { background: #555; color: white; font-size: 15px; padding: 10px; }
+    .menuBtn { font-size: 18px; padding: 14px; }
+    .danger { background: #c0392b; color: white; }
+    .btnRow { display: flex; gap: 8px; }
+    .btnRow .bigBtn { flex: 1; }
+
+    /* ---------- HOME SCREEN ---------- */
+    #home { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
+            display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+    #home h1 { margin: 0 0 4px; font-size: 30px; }
+    #homeError { color: #ffd2d2; min-height: 36px; font-size: 14px; }
+    #codeInput { text-transform: uppercase; letter-spacing: 6px; font-size: 26px; }
+
+    /* ---------- MENU + PLAYERS SCREENS ---------- */
+    #menu, #pscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
+                      display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    #menu h1, #pscreen h1 { margin: 0; font-size: 24px; }
+    #menuMsg, #pMsg { min-height: 18px; font-size: 14px; color: #fff3b0; }
+    #plist { display: flex; flex-direction: column; gap: 8px; }
+    .prow { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 8px; }
+    .prow .pn { flex: 1; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prow input[type=number] { width: 80px; }
+    .prow button { font-size: 14px; border-radius: 8px; padding: 9px 10px; color: white; }
+    .prow .set { background: #2980b9; }
+    .prow .kick { background: #c0392b; }
+
+    /* ---------- SETTINGS SCREEN ---------- */
+    #settings { height: 100%; padding: 8px; max-width: 460px; margin: 0 auto;
+                display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    #settings h1 { margin: 0; font-size: 22px; }
+    #settings .box { padding: 6px 10px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; text-align: left; }
+    .row span { font-size: 15px; }
+    #chipBox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #chipSettings { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr;
+                    grid-auto-rows: 1fr; gap: 8px; margin-top: 4px; }
+    .chipCell { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+    .chipCell input[type=number] { width: 100%; text-align: center; }
+    .chipCell input[type=color] { flex: 1; min-height: 30px; }
+    #settingsError { color: #ffd2d2; min-height: 18px; font-size: 13px; }
+
+    /* ---------- GAME SCREEN ---------- */
+    #game { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    #top { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
+    #top .box { padding: 8px 4px; }
+    #gear { background: #555; color: white; font-size: 24px; border-radius: 12px; padding: 0 12px; }
+    #message { font-style: italic; font-size: 13px; line-height: 1.2; min-height: 30px;
+               display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    #turnBar { font-size: 15px; font-weight: bold; border-radius: 8px; padding: 6px; background: rgba(0,0,0,0.25); }
+    #turnBar.mine { background: #f1c40f; color: black; }
+
+    #players { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 98px; overflow-y: auto; align-content: start; }
+    .pcard { position: relative; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 4px 2px; border: 2px solid transparent; min-width: 0; }
+    .pcard.me { border-color: #f1c40f; }
+    .pcard.sel { background: #2980b9; }
+    .pcard.folded { opacity: 0.45; }
+    .pcard.turn { background: #d4a000; color: black; border-color: white; opacity: 1; }
+
+    /* Position chips: all in the top-right corner of the name card. */
+    .badges { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; }
+    .badge { width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: bold; line-height: 16px; color: white; }
+    .bD { background: white; color: black; }
+    .bS { background: #16a085; }
+    .bB { background: #c0392b; }
+
+    .pname { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pstack { font-size: 17px; font-weight: bold; }
+    .pbet { font-size: 11px; opacity: 0.85; }
+
+    #raiseRow { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; }
+    .chip { aspect-ratio: 1; width: 100%; max-width: 64px; margin: 0 auto; border-radius: 50%;
+            border: 3px dashed white; font-weight: bold; font-size: 16px; padding: 0; }
+
+    #actions { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; min-height: 0; }
+    #actions button { font-size: 22px; font-weight: bold; border-radius: 12px; }
+    .fold { background: #c0392b; color: white; }
+    .call { background: #2980b9; color: white; }
+    .raise { background: #f1c40f; color: black; }
+    .allin { background: #8e44ad; color: white; }
+
+    #hand { display: flex; gap: 6px; }
+    #hand button { flex: 1; }
+    .test { font-size: 12px; background: #555; color: white; border-radius: 8px; padding: 10px 2px; }
+    #hand .test { font-size: 14px; padding: 12px 2px; }
+
+    #footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #roomLabel { background: #2c3e50; color: white; font-size: 13px; font-weight: bold; letter-spacing: 2px; border-radius: 8px; padding: 6px 10px; }
+    #blindInfo { font-size: 12px; opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= HOME SCREEN ================= -->
+  <div id="home">
+    <h1>Poker Chips</h1>
+    <div class="box">
+      <div class="label">YOUR NAME</div>
+      <input type="text" id="nameInput" maxlength="12" placeholder="Name">
+    </div>
+    <button class="bigBtn start" onclick="goCreate()">Create room</button>
+    <div class="box">
+      <div class="label">OR JOIN A FRIEND'S ROOM</div>
+      <input type="text" id="codeInput" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+      <button class="bigBtn secondary" onclick="joinRoom()">Join room</button>
+    </div>
+    <div id="homeError"></div>
+  </div>
+
+  <!-- ================= MENU SCREEN ================= -->
+  <div id="menu" class="hidden">
+    <h1>Menu</h1>
+    <div id="menuMsg"></div>
+    <button class="bigBtn secondary menuBtn" onclick="openGameSettings()">Game settings</button>
+    <button class="bigBtn secondary menuBtn" id="mPlayers" onclick="openPlayers()">Players &amp; chips (host)</button>
+    <button class="bigBtn secondary menuBtn" id="mRebuy" onclick="rebuy()">Rebuy</button>
+    <button class="bigBtn secondary menuBtn" id="mUndo" onclick="undoLast()">Undo last action (host)</button>
+    <button class="bigBtn danger menuBtn" onclick="leaveSeatConfirm()">Leave room</button>
+    <button class="bigBtn start" onclick="show('game')">Back to game</button>
+  </div>
+
+  <!-- ================= PLAYERS SCREEN (host) ================= -->
+  <div id="pscreen" class="hidden">
+    <h1>Players &amp; chips</h1>
+    <div class="label">Type a new stack and tap Set to fix mistakes. Best done between hands. Undo is cleared when you change chips or remove someone.</div>
+    <div id="pMsg"></div>
+    <div id="plist"></div>
+    <button class="bigBtn secondary menuBtn" onclick="show('menu')">Back</button>
+  </div>
+
+  <!-- ================= SETTINGS SCREEN ================= -->
+  <div id="settings" class="hidden">
+    <h1>Game Setup</h1>
+    <div class="label" id="setupHint"></div>
+
+    <div class="box">
+      <div class="row"><span>Starting stack</span><input type="number" id="setStack" min="1"></div>
+      <div class="row"><span>Small blind</span><input type="number" id="setSB" min="1"></div>
+      <div class="row"><span>Big blind</span><input type="number" id="setBB" min="1"></div>
+    </div>
+
+    <div class="box" id="chipBox">
+      <div class="label">CHIP VALUES (tap a color to change it)</div>
+      <div id="chipSettings"></div>
+    </div>
+
+    <div id="settingsError"></div>
+    <button class="bigBtn start" id="btnPrimary" onclick="setupPrimary()">Create room</button>
+    <div class="btnRow">
+      <button class="bigBtn secondary" onclick="setupBack()">Back</button>
+      <button class="bigBtn secondary" id="btnAlt" onclick="setupAlt()">Reset defaults</button>
+    </div>
+  </div>
+
+  <!-- ================= GAME SCREEN ================= -->
+  <div id="game" class="hidden">
+    <div id="top">
+      <div class="box"><div class="label">POT</div><div class="big" id="pot">0</div></div>
+      <div class="box"><div class="label">TO CALL</div><div class="big" id="toCall">0</div></div>
+      <div class="box"><div class="label">YOUR STACK</div><div class="big" id="stack">0</div></div>
+      <button id="gear" onclick="openMenu()">&#9881;</button>
+    </div>
+
+    <div id="message"></div>
+
+    <div id="turnBar"></div>
+
+    <div id="players"></div>
+
+    <div class="box">
+      <div class="label">RAISE BY: <b id="raiseAmt">0</b></div>
+      <div id="raiseRow"></div>
+    </div>
+
+    <div id="actions">
+      <button class="fold" id="btnFold" onclick="fold()">Fold</button>
+      <button class="call" id="btnCall" onclick="callOrCheck()">Check</button>
+      <button class="raise" id="btnRaise" onclick="raise()">Raise</button>
+      <button class="allin" id="btnAllIn" onclick="allIn()">ALL IN</button>
+    </div>
+
+    <div id="hand" class="hidden">
+      <button class="test" id="btnDeal" onclick="dealHand()">Deal hand</button>
+      <button class="test hidden" id="btnSkip" onclick="skipTurn()">Skip turn</button>
+      <button class="test hidden" id="btnAward" onclick="awardPot()">Award pot</button>
+    </div>
+
+    <div id="footer">
+      <button id="roomLabel" onclick="shareRoom()"></button>
+      <div id="blindInfo"></div>
+    </div>
+  </div>
+
+  <!-- Firebase libraries -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // =====================================================
+    // 1) PASTE YOUR FIREBASE CONFIG HERE
+    //    Replace this whole block with the firebaseConfig from your old file.
+    //    Make sure it has a databaseURL line.
+    // =====================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBcLZtcpXuICQAlF4mUWJgoDv_qR5635B0",
+      authDomain: "poker-chips-e9e7e.firebaseapp.com",
+      databaseURL: "https://poker-chips-e9e7e-default-rtdb.firebaseio.com",
+      projectId: "poker-chips-e9e7e"
+    };
+
+    const $ = id => document.getElementById(id);
+    const NOT_READY = "Firebase isn't set up yet. Paste your firebaseConfig into the code.";
+    const PHASES = ["Pre-flop", "Flop", "Turn", "River", "Showdown"];
+    const SCREENS = ["home", "settings", "game", "menu", "pscreen"];
+
+    // ---------- Connect to Firebase ----------
+    let db = null;
+    let connected = false;
+    try {
+      if (!String(firebaseConfig.apiKey).startsWith("PASTE")) {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        db.ref(".info/connected").on("value", s => { connected = s.val() === true; render(); });
+      }
+    } catch (e) { console.error(e); }
+
+    // ---------- State ----------
+    let roomRef = null, room = null, roomCode = "";
+    let myId = null, myName = "";
+    let raiseAmount = 0;       // raise you're building (only on your phone)
+    let selectedIds = [];      // winners the host has tapped (only on host's phone)
+    let wasMyTurn = false;
+    let lastChipsJson = "";
+    let lastPlayersSig = "";
+    let leavingSelf = false;
+    let setupMode = "create";  // create | edit | view
+
+    // ---------- Default settings ----------
+    const DEFAULTS = {
+      startStack: 1000, smallBlind: 5, bigBlind: 10,
+      chips: [
+        { value: 1,   color: "#ffffff" },
+        { value: 5,   color: "#e74c3c" },
+        { value: 25,  color: "#27ae60" },
+        { value: 100, color: "#000000" }
+      ]
+    };
+    let localSettings = loadSettings();
+
+    function loadSettings() {
+      try {
+        let saved = localStorage.getItem("pokerSettings");
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULTS));
+    }
+    function saveSettings() {
+      try { localStorage.setItem("pokerSettings", JSON.stringify(localSettings)); } catch (e) {}
+    }
+
+    function show(which) {
+      for (let s of SCREENS) $(s).classList.toggle("hidden", s !== which);
+      if (which === "menu") $("menuMsg").innerText = "";
+    }
+    function visible(id) { return !$(id).classList.contains("hidden"); }
+
+    function textColorFor(hex) {
+      let r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+      return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? "black" : "white";
+    }
+
+    // =====================================================
+    // HOME: create or join a room
+    // =====================================================
+    function getName() {
+      let n = $("nameInput").value.trim();
+      if (!n) { $("homeError").innerText = "Type your name first."; return ""; }
+      try { localStorage.setItem("pokerName", n); } catch (e) {}
+      $("homeError").innerText = "";
+      return n;
+    }
+
+    function goCreate() {
+      let n = getName();
+      if (!n) return;
+      myName = n;
+      openSetup("create");
+    }
+
+    function newId() { return "p" + Math.random().toString(36).slice(2, 9); }
+
+    async function makeUniqueCode() {
+      const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      for (let tries = 0; tries < 10; tries++) {
+        let c = "";
+        for (let i = 0; i < 4; i++) c += letters[Math.floor(Math.random() * letters.length)];
+        let snap = await db.ref("rooms/" + c).once("value");
+        if (!snap.exists()) return c;
+      }
+      throw new Error("Couldn't make a room code, try again.");
+    }
+
+    async function createRoom() {
+      let err = $("settingsError");
+      err.innerText = "";
+      if (!db) { err.innerText = NOT_READY; return; }
+      let s = readSettingsForm();
+      let problem = validate(s);
+      if (problem) { err.innerText = problem; return; }
+      try {
+        localSettings = s; saveSettings();
+        let code = await makeUniqueCode();
+        let id = newId();
+        await db.ref("rooms/" + code).set({
+          host: id, settings: s, pot: 0, currentBet: 0, hand: 0, live: false,
+          msg: "Room " + code + " is open. Host taps Deal hand when everyone has joined.",
+          players: { [id]: { name: myName, stack: s.startStack, bet: 0, folded: false, acted: false, order: Date.now() } }
+        });
+        myId = id;
+        sessionStorage.setItem("pokerPid_" + code, id);
+        enterRoom(code);
+      } catch (ex) { err.innerText = "Couldn't create the room: " + ex.message; }
+    }
+
+    async function joinRoom() {
+      let err = $("homeError");
+      let n = getName();
+      if (!n) return;
+      if (!db) { err.innerText = NOT_READY; return; }
+      let code = $("codeInput").value.trim().toUpperCase();
+      if (code.length !== 4) { err.innerText = "Room codes are 4 letters."; return; }
+      try {
+        let snap = await db.ref("rooms/" + code).once("value");
+        if (!snap.exists()) { err.innerText = "Room " + code + " not found."; return; }
+        let r = snap.val();
+        let saved = sessionStorage.getItem("pokerPid_" + code);
+        if (saved && r.players && r.players[saved]) {
+          myId = saved;                       // rejoining with the same stack
+        } else {
+          myId = newId();
+          let taken = Object.values(r.players || {}).map(p => p.name);
+          let finalName = n, k = 2;
+          while (taken.includes(finalName)) finalName = n + " " + k++;
+          // Joining mid-hand? You sit out until the next deal.
+          await db.ref("rooms/" + code + "/players/" + myId).set({
+            name: finalName, stack: r.settings.startStack, bet: 0, folded: !!r.live, acted: false, order: Date.now()
+          });
+          await db.ref("rooms/" + code + "/msg").set(finalName + " joined" + (r.live ? " (plays next hand)." : "."));
+          sessionStorage.setItem("pokerPid_" + code, myId);
+        }
+        enterRoom(code);
+      } catch (ex) { err.innerText = "Couldn't join: " + ex.message; }
+    }
+
+    function enterRoom(code) {
+      roomCode = code;
+      roomRef = db.ref("rooms/" + code);
+      lastChipsJson = ""; lastPlayersSig = ""; selectedIds = []; raiseAmount = 0; wasMyTurn = false; leavingSelf = false;
+      roomRef.on("value", snap => {
+        if (leavingSelf) { leaveRoom(""); return; }
+        let r = snap.val();
+        if (!r) { leaveRoom("That room no longer exists."); return; }
+        if (!r.players || !r.players[myId]) { leaveRoom("You're no longer in that room."); return; }
+        room = r;
+        render();
+      });
+      show("game");
+    }
+
+    function leaveRoom(msg) {
+      if (roomRef) roomRef.off();
+      roomRef = null; room = null; myId = null; roomCode = "";
+      selectedIds = []; raiseAmount = 0; lastChipsJson = ""; lastPlayersSig = ""; wasMyTurn = false;
+      $("homeError").innerText = msg || "";
+      show("home");
+    }
+
+    function shareRoom() {
+      let url = location.origin + location.pathname + "?room=" + roomCode;
+      if (navigator.share) {
+        navigator.share({ title: "Poker Chips", text: "Join my poker room " + roomCode, url: url }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => flash("Link copied!")).catch(() => flash("Room code: " + roomCode));
+      } else { flash("Room code: " + roomCode); }
+    }
+
+    // =====================================================
+    // MENU
+    // =====================================================
+    function openMenu() { updateMenu(); show("menu"); }
+
+    function updateMenu() {
+      if (!room) return;
+      let isHost = room.host === myId;
+      $("mPlayers").classList.toggle("hidden", !isHost);
+      $("mUndo").classList.toggle("hidden", !isHost);
+      $("mUndo").disabled = !room.undo;
+      $("mRebuy").innerText = "Rebuy (+" + room.settings.startStack + ")";
+    }
+
+    function openGameSettings() {
+      openSetup(room && room.host === myId ? "edit" : "view");
+    }
+
+    function rebuy() {
+      act((r, p) => {
+        if (r.live && !p.folded) return false;   // can't rebuy while you're in a hand
+        p.stack += r.settings.startStack;
+        delete r.undo;
+        r.msg = p.name + " rebought " + r.settings.startStack + ".";
+      }).then(res => {
+        $("menuMsg").innerText = res && res.committed
+          ? "Rebuy added."
+          : "Can't rebuy while you're in a hand. Fold or wait for the next one.";
+      });
+    }
+
+    function undoLast() {
+      act(r => {
+        if (r.host !== myId || !r.undo) return false;
+        let prev = JSON.parse(r.undo);
+        let cur = r.players;
+        // keep today's list of players: drop people who left, add people who joined since
+        Object.keys(prev.players).forEach(id => { if (!cur[id]) delete prev.players[id]; });
+        Object.keys(cur).forEach(id => {
+          if (!prev.players[id]) {
+            prev.players[id] = cur[id];
+            if (prev.live) { prev.players[id].folded = true; prev.players[id].bet = 0; }
+          }
+        });
+        prev.settings = r.settings;
+        prev.host = r.host;
+        prev.msg = "Host undid the last action.";
+        delete prev.undo;
+        Object.keys(r).forEach(k => { delete r[k]; });
+        Object.assign(r, prev);
+      }).then(res => {
+        $("menuMsg").innerText = res && res.committed ? "Undone." : "Nothing to undo.";
+      });
+    }
+
+    function leaveSeatConfirm() {
+      if (confirm("Leave this room? You'll give up your seat and chips.")) leaveSeat();
+    }
+
+    function leaveSeat() {
+      if (!roomRef) return;
+      leavingSelf = true;
+      let code = roomCode;
+      roomRef.transaction(r => {
+        if (!r || !r.players || !r.players[myId]) return;
+        removeFromRoom(r, myId);
+        if (!r.players || Object.keys(r.players).length === 0) return null;   // last one out deletes the room
+        return r;
+      }).then(() => {
+        try { sessionStorage.removeItem("pokerPid_" + code); } catch (e) {}
+        leaveRoom("");
+      }).catch(() => { leavingSelf = false; });
+    }
+
+    // =====================================================
+    // PLAYERS SCREEN (host)
+    // =====================================================
+    function openPlayers() {
+      lastPlayersSig = "";
+      $("pMsg").innerText = "";
+      renderPlayersList();
+      show("pscreen");
+    }
+
+    function playersSig() {
+      return Object.keys(room.players).map(id => id + ":" + room.players[id].name).join("|");
+    }
+
+    function renderPlayersList() {
+      if (!room) return;
+      let sig = playersSig();
+      if (sig === lastPlayersSig) return;
+      lastPlayersSig = sig;
+      let box = $("plist");
+      box.innerHTML = "";
+      let ids = Object.keys(room.players).sort((a, b) => room.players[a].order - room.players[b].order);
+      ids.forEach(id => {
+        let p = room.players[id];
+        let row = document.createElement("div"); row.className = "prow";
+        let name = document.createElement("div"); name.className = "pn";
+        name.textContent = (id === room.host ? "\u2605 " : "") + p.name;
+        let inp = document.createElement("input"); inp.type = "number"; inp.min = "0"; inp.value = p.stack;
+        let set = document.createElement("button"); set.className = "set"; set.textContent = "Set";
+        set.onclick = () => setPlayerStack(id, inp.value);
+        row.append(name, inp, set);
+        if (id !== myId) {
+          let kick = document.createElement("button"); kick.className = "kick"; kick.textContent = "\u2715";
+          kick.onclick = () => removePlayer(id);
+          row.appendChild(kick);
+        }
+        box.appendChild(row);
+      });
+    }
+
+    function setPlayerStack(id, value) {
+      let v = parseInt(value);
+      if (isNaN(v) || v < 0) { $("pMsg").innerText = "Enter a number 0 or more."; return; }
+      act(r => {
+        if (r.host !== myId || !r.players[id]) return false;
+        r.players[id].stack = v;
+        delete r.undo;
+        r.msg = "Host set " + r.players[id].name + "'s stack to " + v + ".";
+      }).then(res => { $("pMsg").innerText = res && res.committed ? "Saved." : "Couldn't save."; });
+    }
+
+    function removePlayer(id) {
+      let p = room.players[id];
+      if (!p || !confirm("Remove " + p.name + " from the room?")) return;
+      act(r => {
+        if (r.host !== myId || id === myId || !r.players[id]) return false;
+        let nm = r.players[id].name;
+        removeFromRoom(r, id);
+        r.msg = "Host removed " + nm + ".";
+      }).then(res => { $("pMsg").innerText = res && res.committed ? "Removed." : "Couldn't remove."; });
+    }
+
+    // Take a player out of the room (works mid-hand: they fold first)
+    function removeFromRoom(r, id) {
+      let p = r.players[id];
+      if (!p) return;
+      let ids = seatOrder(r);
+      if (r.host === id) {
+        let nh = nextAfter(r, id, x => x !== id);
+        if (nh) r.host = nh;
+      }
+      if (r.dealer === id) {
+        let i = ids.indexOf(id);
+        r.dealer = ids.length > 1 ? ids[(i - 1 + ids.length) % ids.length] : null;
+      }
+      if (r.live) {
+        p.folded = true;
+        let stillIn = ids.filter(x => !r.players[x].folded);
+        if (r.turn === id || stillIn.length <= 1) advance(r, id);
+      }
+      delete r.players[id];
+      delete r.undo;
+    }
+
+    // =====================================================
+    // SETTINGS SCREEN
+    // =====================================================
+    function openSetup(mode) {
+      setupMode = mode;
+      fillSettingsForm();
+      show("settings");
+    }
+
+    function fillSettingsForm() {
+      let src = setupMode === "create" ? localSettings : room.settings;
+      let locked = setupMode === "view";
+      $("setStack").value = src.startStack;
+      $("setSB").value = src.smallBlind;
+      $("setBB").value = src.bigBlind;
+      for (let id of ["setStack", "setSB", "setBB"]) $(id).disabled = locked;
+
+      let html = "";
+      Object.values(src.chips).forEach((c, i) => {
+        html += '<div class="chipCell">' +
+          '<input type="number" id="chipVal' + i + '" min="1" value="' + c.value + '"' + (locked ? " disabled" : "") + '>' +
+          '<input type="color" id="chipCol' + i + '" value="' + c.color + '"' + (locked ? " disabled" : "") + '>' +
+          '</div>';
+      });
+      $("chipSettings").innerHTML = html;
+      $("settingsError").innerText = "";
+
+      $("setupHint").innerText =
+        setupMode === "create" ? "You're the host. Friends join with the room code." :
+        setupMode === "edit" ? "Changes apply to everyone. Starting stack only affects new players and rebuys." :
+        "Only the host can change these.";
+      $("btnPrimary").classList.toggle("hidden", setupMode === "view");
+      $("btnPrimary").innerText = setupMode === "create" ? "Create room" : "Save settings";
+      $("btnAlt").classList.toggle("hidden", setupMode !== "create");
+      $("btnAlt").innerText = "Reset defaults";
+    }
+
+    function readSettingsForm() {
+      let s = {
+        startStack: parseInt($("setStack").value),
+        smallBlind: parseInt($("setSB").value),
+        bigBlind: parseInt($("setBB").value),
+        chips: []
+      };
+      for (let i = 0; i < 4; i++) {
+        s.chips.push({ value: parseInt($("chipVal" + i).value), color: $("chipCol" + i).value });
+      }
+      return s;
+    }
+
+    function validate(s) {
+      let nums = [s.startStack, s.smallBlind, s.bigBlind, ...s.chips.map(c => c.value)];
+      if (nums.some(n => isNaN(n) || n <= 0)) return "Every number must be 1 or more.";
+      if (s.bigBlind < s.smallBlind) return "Big blind can't be smaller than the small blind.";
+      if (s.bigBlind > s.startStack) return "Big blind can't be bigger than the starting stack.";
+      return "";
+    }
+
+    function setupPrimary() {
+      if (setupMode === "create") createRoom();
+      else saveRoomSettings();
+    }
+
+    function saveRoomSettings() {
+      let s = readSettingsForm();
+      let problem = validate(s);
+      if (problem) { $("settingsError").innerText = problem; return; }
+      localSettings = s; saveSettings();
+      roomRef.update({ settings: s, msg: "The host updated the settings." })
+        .then(() => show("game"))
+        .catch(ex => { $("settingsError").innerText = "Couldn't save: " + ex.message; });
+    }
+
+    function setupBack() { show(setupMode === "create" ? "home" : "menu"); }
+
+    function setupAlt() {
+      if (setupMode === "create") {
+        localSettings = JSON.parse(JSON.stringify(DEFAULTS));
+        fillSettingsForm();
+      }
+    }
+
+    // =====================================================
+    // TURN ORDER HELPERS
+    // =====================================================
+    function seatOrder(r) {
+      return Object.keys(r.players).sort((a, b) => r.players[a].order - r.players[b].order);
+    }
+
+    // Walk around the table (clockwise) starting after fromId and
+    // return the first player that passes the test.
+    function nextAfter(r, fromId, test) {
+      let ids = seatOrder(r);
+      let start = ids.indexOf(fromId);   // -1 if not found: starts at the first seat
+      for (let k = 1; k <= ids.length; k++) {
+        let id = ids[(start + k + ids.length) % ids.length];
+        if (test(id)) return id;
+      }
+      return null;
+    }
+
+    function endHand(r) {
+      r.live = false; r.turn = null; r.phase = null; r.currentBet = 0;
+      r.sb = null; r.bb = null;   // the S and B chips go away between hands
+      Object.keys(r.players).forEach(id => { r.players[id].bet = 0; r.players[id].acted = false; });
+    }
+
+    // Called after every action: figure out who goes next, or end the round/hand.
+    function advance(r, fromId) {
+      let ids = seatOrder(r);
+
+      // Everyone else folded: last player standing wins the pot.
+      let stillIn = ids.filter(id => !r.players[id].folded);
+      if (stillIn.length <= 1) {
+        let w = r.players[stillIn[0]];
+        if (w) { w.stack += (r.pot || 0); r.msg = w.name + " wins " + (r.pot || 0) + " (everyone else folded)."; }
+        r.pot = 0;
+        endHand(r);
+        return;
+      }
+
+      for (let guard = 0; guard < 5; guard++) {
+        let canAct = ids.filter(id => !r.players[id].folded && r.players[id].stack > 0);
+        // Who still has to act? Someone who hasn't acted yet, or hasn't matched the bet.
+        // (A lone player with chips left, with nobody to bet against, doesn't need to act.)
+        let need = canAct.filter(id => {
+          let p = r.players[id];
+          return p.bet < r.currentBet || (canAct.length > 1 && !p.acted);
+        });
+
+        if (need.length > 0) {
+          r.turn = nextAfter(r, fromId, id => need.includes(id));
+          return;
+        }
+
+        // Betting round is over: move to the next street.
+        r.phase = (r.phase || 0) + 1;
+        r.currentBet = 0;
+        ids.forEach(id => { r.players[id].bet = 0; r.players[id].acted = false; });
+        if (r.phase > 3) {
+          r.turn = null;
+          r.msg = "Showdown! Host: tap the winner(s), then Award pot.";
+          return;
+        }
+        r.msg = PHASES[r.phase] + ": betting starts.";
+        fromId = r.dealer;   // after the flop, action starts left of the dealer
+      }
+    }
+
+    // =====================================================
+    // GAME ACTIONS (each one is a Firebase "transaction": it reads
+    // the room, changes it, and writes it back safely even if two
+    // people tap at the same moment).
+    // If undoable is true, a copy of the room from before the change
+    // is saved so the host can undo it.
+    // =====================================================
+    function act(fn, undoable) {
+      if (!roomRef) return Promise.resolve({ committed: false });
+      return roomRef.transaction(r => {
+        if (!r || !r.players || !r.players[myId]) return;   // cancel
+        let snap = null;
+        if (undoable) {
+          let c = JSON.parse(JSON.stringify(r));
+          delete c.undo;
+          snap = JSON.stringify(c);
+        }
+        if (fn(r, r.players[myId]) === false) return;       // cancel
+        if (undoable) r.undo = snap;
+        return r;
+      });
+    }
+
+    // Player actions only work on your turn
+    function turnAct(fn) {
+      act((r, p) => {
+        if (!r.live || r.turn !== myId) return false;
+        if (fn(r, p) === false) return false;
+        p.acted = true;
+        advance(r, myId);
+      }, true);
+    }
+
+    function putIn(r, p, amount) {
+      amount = Math.min(amount, p.stack);   // can't bet more than you have
+      p.stack -= amount;
+      p.bet = (p.bet || 0) + amount;
+      r.pot = (r.pot || 0) + amount;
+      if (p.bet > (r.currentBet || 0)) r.currentBet = p.bet;
+      return amount;
+    }
+
+    function addChip(v) { raiseAmount += v; render(); }
+    function clearRaise() { raiseAmount = 0; render(); }
+    function flash(text) { $("message").innerText = text; }
+
+    function callOrCheck() {
+      turnAct((r, p) => {
+        let need = (r.currentBet || 0) - (p.bet || 0);
+        if (need <= 0) { r.msg = p.name + " checked."; }
+        else { let paid = putIn(r, p, need); r.msg = p.name + " called " + paid + "."; }
+      });
+    }
+
+    function raise() {
+      let amt = raiseAmount;
+      if (amt <= 0) { flash("Pick a raise amount with the chips first."); return; }
+      turnAct((r, p) => {
+        let need = Math.max(0, (r.currentBet || 0) - (p.bet || 0));
+        putIn(r, p, need + amt);
+        r.msg = p.name + " raised by " + amt + ".";
+      });
+      raiseAmount = 0; render();
+    }
+
+    function allIn() {
+      turnAct((r, p) => {
+        let all = p.stack;
+        if (all <= 0) return false;
+        putIn(r, p, all);
+        r.msg = p.name + " went ALL IN with " + all + "!";
+      });
+      raiseAmount = 0; render();
+    }
+
+    function fold() {
+      turnAct((r, p) => { p.folded = true; r.msg = p.name + " folded."; });
+    }
+
+    // ----- Host-only actions -----
+    function dealHand() {
+      act(r => {
+        if (r.host !== myId || r.live) return false;
+        let ids = seatOrder(r);
+        ids.forEach(id => {
+          let p = r.players[id];
+          p.bet = 0; p.acted = false; p.folded = p.stack <= 0;   // busted players sit out
+        });
+        let inHand = id => !r.players[id].folded;
+        let count = ids.filter(inHand).length;
+        if (count < 2) { r.msg = "Need at least 2 players with chips to deal."; return false; }
+
+        r.pot = 0; r.currentBet = 0; r.phase = 0; r.live = true;
+        r.hand = (r.hand || 0) + 1;
+        r.dealer = nextAfter(r, r.dealer, inHand);   // the D chip moves one seat
+
+        let sb, bb;
+        if (count === 2) { sb = r.dealer; bb = nextAfter(r, sb, inHand); }   // heads-up: dealer is small blind
+        else { sb = nextAfter(r, r.dealer, inHand); bb = nextAfter(r, sb, inHand); }
+        r.sb = sb; r.bb = bb;   // remembered so the S and B chips can be drawn
+
+        putIn(r, r.players[sb], r.settings.smallBlind);
+        putIn(r, r.players[bb], r.settings.bigBlind);
+        r.msg = "Hand " + r.hand + ": " + r.players[sb].name + " small blind, " + r.players[bb].name + " big blind.";
+        advance(r, bb);   // first to act is the next player after the big blind
+      }, true);
+      selectedIds = []; raiseAmount = 0; render();
+    }
+
+    function skipTurn() {
+      act(r => {
+        if (r.host !== myId || !r.live || !r.turn) return false;
+        let id = r.turn;
+        let p = r.players[id];
+        let need = (r.currentBet || 0) - (p.bet || 0);
+        if (need <= 0) { r.msg = "Host skipped " + p.name + " (check)."; }
+        else { p.folded = true; r.msg = "Host skipped " + p.name + " (fold)."; }
+        p.acted = true;
+        advance(r, id);
+      }, true);
+    }
+
+    function awardPot() {
+      if (!selectedIds.length) { flash("Tap the winner(s) first."); return; }
+      let picked = selectedIds.slice();
+      act(r => {
+        if (r.host !== myId) return false;
+        let w = picked.filter(id => r.players[id]);
+        if (!w.length) return false;
+        let pot = r.pot || 0;
+        let share = Math.floor(pot / w.length);
+        let extra = pot - share * w.length;
+        w.forEach((id, i) => { r.players[id].stack += share + (i === 0 ? extra : 0); });
+        r.msg = w.length === 1
+          ? r.players[w[0]].name + " won " + pot + "!"
+          : "Pot split: " + w.map(id => r.players[id].name).join(", ") + " get " + share + " each.";
+        r.pot = 0;
+        endHand(r);
+      }, true);
+      selectedIds = []; raiseAmount = 0; render();
+    }
+
+    // =====================================================
+    // DRAW THE SCREEN FROM THE ROOM DATA
+    // =====================================================
+    function buildChipButtons() {
+      let row = $("raiseRow");
+      row.innerHTML = "";
+      Object.values(room.settings.chips).forEach(c => {
+        let b = document.createElement("button");
+        b.className = "chip";
+        b.innerText = c.value;
+        b.style.background = c.color;
+        b.style.color = textColorFor(c.color);
+        b.onclick = () => addChip(c.value);
+        row.appendChild(b);
+      });
+      let clear = document.createElement("button");
+      clear.className = "test";
+      clear.innerText = "Clear";
+      clear.onclick = clearRaise;
+      row.appendChild(clear);
+    }
+
+    function renderPlayers() {
+      let box = $("players");
+      box.innerHTML = "";
+      selectedIds = selectedIds.filter(id => room.players[id]);
+      let ids = Object.keys(room.players).sort((a, b) => room.players[a].order - room.players[b].order);
+      ids.forEach(id => {
+        let p = room.players[id];
+        let isTurn = room.live && room.turn === id;
+        let card = document.createElement("div");
+        card.className = "pcard" + (id === myId ? " me" : "") + (p.folded ? " folded" : "") +
+                         (selectedIds.includes(id) ? " sel" : "") + (isTurn ? " turn" : "");
+        card.dataset.id = id;
+
+        let n = document.createElement("div"); n.className = "pname";
+        n.textContent = (id === room.host ? "\u2605 " : "") + p.name;
+        let s = document.createElement("div"); s.className = "pstack"; s.textContent = p.stack;
+        let b = document.createElement("div"); b.className = "pbet";
+        if (p.bet > 0) b.textContent = "bet " + p.bet;
+        else if (p.folded) b.textContent = p.stack <= 0 ? "out" : "folded";
+        else if (room.live && p.stack <= 0) b.textContent = "all in";
+        else b.textContent = "\u00a0";
+
+        // Position chips: D (dealer), S (small blind), B (big blind).
+        let badges = document.createElement("div"); badges.className = "badges";
+        let count = 0;
+        function addBadge(letter, cls) {
+          let d = document.createElement("div");
+          d.className = "badge " + cls; d.textContent = letter;
+          badges.appendChild(d); count++;
+        }
+        if (room.dealer === id) addBadge("D", "bD");
+        if (room.live && room.sb === id) addBadge("S", "bS");
+        if (room.live && room.bb === id) addBadge("B", "bB");
+
+        // Keep the name from sliding under the chips
+        n.style.paddingLeft = count === 2 ? "2px" : (count === 1 ? "18px" : "2px");
+        n.style.paddingRight = count === 0 ? "2px" : (count * 18 + 2) + "px";
+
+        card.append(n, s, b);
+        if (count) card.appendChild(badges);
+        box.appendChild(card);
+      });
+      $("btnAward").innerText =
+        selectedIds.length === 0 ? "Award pot" :
+        selectedIds.length === 1 ? "Pay " + room.players[selectedIds[0]].name :
+        "Split " + selectedIds.length + " ways";
+    }
+
+    function render() {
+      if (!room || !roomRef) return;
+      let me = room.players[myId];
+      let S = room.settings;
+      let isHost = room.host === myId;
+      let need = Math.max(0, (room.currentBet || 0) - (me.bet || 0));
+      let myTurn = !!room.live && room.turn === myId && !me.folded && me.stack > 0 && connected;
+
+      $("pot").innerText = room.pot || 0;
+      $("toCall").innerText = need;
+      $("stack").innerText = me.stack;
+      $("raiseAmt").innerText = raiseAmount;
+      $("roomLabel").innerText = roomCode;
+      $("blindInfo").innerText = "Blinds " + S.smallBlind + "/" + S.bigBlind +
+                                 (room.live ? " \u00b7 " + PHASES[room.phase || 0] : "");
+      $("message").innerText = connected ? (room.msg || "") : "Reconnecting...";
+      $("btnCall").innerText = need === 0 ? "Check" : "Call " + Math.min(need, me.stack);
+
+      // Turn bar
+      let bar = $("turnBar"), t;
+      if (!room.live) t = isHost ? "Tap Deal hand to start" : "Waiting for the host to deal...";
+      else if (room.turn) {
+        let tp = room.players[room.turn];
+        t = myTurn ? "\u25B6 YOUR TURN" : "Waiting for " + (tp ? tp.name : "...") + "...";
+      } else t = "Showdown: host picks the winner";
+      bar.innerText = t;
+      bar.classList.toggle("mine", myTurn);
+
+      // Buzz the phone when your turn starts (works on Android)
+      if (myTurn && !wasMyTurn) { try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {} }
+      wasMyTurn = myTurn;
+
+      // Action buttons only work on your turn
+      for (let id of ["btnFold", "btnCall", "btnRaise", "btnAllIn"]) $(id).disabled = !myTurn;
+
+      // Host controls
+      $("hand").classList.toggle("hidden", !isHost);
+      $("btnDeal").classList.toggle("hidden", !!room.live);
+      $("btnSkip").classList.toggle("hidden", !(room.live && room.turn));
+      $("btnAward").classList.toggle("hidden", !room.live);
+
+      let chipsJson = JSON.stringify(S.chips);
+      if (chipsJson !== lastChipsJson) { lastChipsJson = chipsJson; buildChipButtons(); }
+
+      renderPlayers();
+
+      // Keep the menu and players screens fresh if they're open
+      if (visible("menu")) updateMenu();
+      if (visible("pscreen")) {
+        if (!isHost) show("menu"); else renderPlayersList();
+      }
+    }
+
+    // =====================================================
+    // START UP
+    // =====================================================
+    $("players").onclick = e => {
+      if (!room || room.host !== myId) return;       // only the host picks winners
+      let card = e.target.closest(".pcard");
+      if (!card) return;
+      let id = card.dataset.id;
+      selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : selectedIds.concat(id);
+      render();
+    };
+
+    try { $("nameInput").value = localStorage.getItem("pokerName") || ""; } catch (e) {}
+    let urlRoom = new URLSearchParams(location.search).get("room");
+    if (urlRoom) $("codeInput").value = urlRoom.toUpperCase().slice(0, 4);
+    if (!db) $("homeError").innerText = NOT_READY;
+    show("home");
+  </script>
+</body>
+</html>
