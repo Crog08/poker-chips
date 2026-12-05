@@ -6,22 +6,23 @@
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
-    body { font-family: sans-serif; text-align: center; background: #0b6623; color: white; height: 100dvh; }
-    button { border: none; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center;
+           background: #0c1a13; color: #eef3ee; height: 100dvh; }
+    button { border: none; font-family: inherit; }
     button:disabled { opacity: 0.4; }
     .hidden { display: none !important; }
-    .box { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 8px; }
+    .box { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 8px; }
     .label { font-size: 12px; opacity: 0.8; }
-    .big { font-size: 34px; font-weight: bold; line-height: 1.1; }
+    .mut { font-size: 11px; letter-spacing: .12em; color: #9db3a5; }
     input[type=text] { width: 100%; font-size: 20px; padding: 10px; border-radius: 8px; border: none; text-align: center; margin: 6px 0; }
     input[type=number] { width: 100px; font-size: 18px; padding: 6px; border-radius: 8px; border: none; text-align: right; }
     input:disabled { opacity: 0.6; }
 
     .bigBtn { width: 100%; font-size: 22px; font-weight: bold; padding: 12px; border-radius: 12px; }
-    .start { background: #f1c40f; color: black; }
-    .secondary { background: #555; color: white; font-size: 15px; padding: 10px; }
+    .start { background: #f2c14e; color: #1a1405; }
+    .secondary { background: #25402f; color: #eef3ee; font-size: 15px; padding: 10px; }
     .menuBtn { font-size: 18px; padding: 14px; }
-    .danger { background: #c0392b; color: white; }
+    .danger { background: #b33a32; color: white; }
     .btnRow { display: flex; gap: 8px; }
     .btnRow .bigBtn { flex: 1; }
 
@@ -38,12 +39,12 @@
     #menu h1, #pscreen h1, #hscreen h1 { margin: 0; font-size: 24px; }
     #menuMsg, #pMsg { min-height: 18px; font-size: 14px; color: #fff3b0; }
     #plist { display: flex; flex-direction: column; gap: 8px; }
-    .prow { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 8px; }
+    .prow { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px; }
     .prow .pn { flex: 1; text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .prow input[type=number] { width: 80px; }
     .prow button { font-size: 14px; border-radius: 8px; padding: 9px 10px; color: white; }
-    .prow .set { background: #2980b9; }
-    .prow .kick { background: #c0392b; }
+    .prow .set { background: #2f6fb0; }
+    .prow .kick { background: #b33a32; }
 
     #hscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
                display: flex; flex-direction: column; gap: 10px; }
@@ -75,53 +76,66 @@
     #settingsError { color: #ffd2d2; min-height: 18px; font-size: 13px; }
 
     /* ---------- GAME SCREEN ---------- */
-    #game { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-    #top { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
-    #top .box { padding: 8px 4px; }
-    #gear { background: #555; color: white; font-size: 24px; border-radius: 12px; padding: 0 12px; }
-    #message { font-style: italic; font-size: 13px; line-height: 1.2; min-height: 30px;
-               display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #game { height: 100%; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+            overflow-y: auto; max-width: 460px; margin: 0 auto; text-align: left; }
+    #hdr { display: flex; justify-content: space-between; align-items: center; }
+    #street { font-size: 22px; font-weight: 800; }
+    #gear { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #25402f; background: #14281d; color: #eef3ee; font-size: 20px; }
+    #steps { display: flex; gap: 6px; }
+    .st { flex: 1; font-size: 10px; color: #9db3a5; }
+    .st::before { content: ""; display: block; height: 6px; border-radius: 3px; background: #25402f; margin-bottom: 4px; }
+    .st.done::before { background: #6b5a2a; }
+    .st.now { color: #f2c14e; }
+    .st.now::before { background: #f2c14e; }
+    #potBox { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; min-height: 70px; }
+    #pot { font-size: 44px; font-weight: 800; color: #f2c14e; line-height: 1.1; }
+    #potSub { font-size: 12px; color: #9db3a5; min-height: 15px; }
 
-    #turnBar { font-size: 15px; font-weight: bold; border-radius: 8px; padding: 6px; background: rgba(0,0,0,0.25); }
-    #turnBar.mine { background: #f1c40f; color: black; }
+    #players { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 6px; max-height: 112px; overflow-y: auto; align-content: start; }
+    .s { background: #14281d; border: 1px solid #25402f; border-radius: 14px; padding: 8px 2px; text-align: center; min-width: 0; }
+    .s b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s i { display: block; font-style: normal; font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .s u { display: block; text-decoration: none; font-size: 10px; color: #9db3a5; margin-top: 2px; }
+    .s.me { border-color: #6b8f78; }
+    .s.turn { border-color: #f2c14e; background: #2a2410; }
+    .s.turn u { color: #f2c14e; font-weight: 700; }
+    .s.folded { opacity: .45; }
+    .s.noelig { opacity: .35; }
+    .s.sel { background: #1d4f7a; }
+    .badge { display: inline-block; border-radius: 50%; padding: 1px 4px; font-size: 9px; margin-left: 3px; }
+    .bD { background: #fff; color: #111; }
+    .bS { background: #0f766e; color: #fff; }
+    .bB { background: #b33a32; color: #fff; }
 
-    #players { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 98px; overflow-y: auto; align-content: start; }
-    .pcard { position: relative; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 4px 2px; border: 2px solid transparent; min-width: 0; }
-    .pcard.me { border-color: #f1c40f; }
-    .pcard.sel { background: #2980b9; }
-    .pcard.folded { opacity: 0.45; }
-    .pcard.noelig { opacity: 0.35; }
-    .pcard.turn { background: #d4a000; color: black; border-color: white; opacity: 1; }
+    #turnBar { border-radius: 12px; padding: 10px 14px; background: #14281d; border: 1px solid #25402f; font-size: 14px; }
+    #turnBar b { display: block; font-weight: 800; }
+    #turnBar span { font-size: 12px; color: #9db3a5; }
+    #turnBar.mine { background: #f2c14e; border-color: #f2c14e; color: #1a1405; }
+    #turnBar.mine span { color: #1a1405; font-weight: 700; }
+    #info { display: flex; justify-content: space-between; font-size: 12px; color: #9db3a5; }
+    #info b { color: #eef3ee; }
 
-    .badges { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; }
-    .badge { width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: bold; line-height: 16px; color: white; }
-    .bD { background: white; color: black; }
-    .bS { background: #16a085; }
-    .bB { background: #c0392b; }
+    #sizer { background: #14281d; border: 1px solid #25402f; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    #sizerTop { display: flex; justify-content: space-between; align-items: baseline; }
+    #raiseAmt { font-size: 34px; font-weight: 800; }
+    #raiseRow { display: flex; justify-content: space-between; }
+    .chip { width: 56px; height: 56px; border-radius: 50%; border: 3px dashed; font-weight: 800; font-size: 15px; padding: 0; }
+    #quick { display: flex; gap: 6px; }
+    .q { flex: 1; height: 44px; border-radius: 10px; border: 1px solid #25402f; background: #0c1a13; color: #eef3ee; font-weight: 700; font-size: 13px; }
 
-    .pname { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pstack { font-size: 17px; font-weight: bold; }
-    .pbet { font-size: 11px; opacity: 0.85; }
+    #actions { display: grid; grid-template-columns: 1fr 1.2fr 1.4fr; gap: 8px; }
+    #actions button { height: 64px; border-radius: 14px; font-size: 16px; font-weight: 800; }
+    .fold { background: #b33a32; color: #fff; }
+    .call { background: #2f6fb0; color: #fff; }
+    .raise { background: #f2c14e; color: #1a1405; }
 
-    #raiseRow { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; }
-    .chip { aspect-ratio: 1; width: 100%; max-width: 64px; margin: 0 auto; border-radius: 50%;
-            border: 3px dashed white; font-weight: bold; font-size: 16px; padding: 0; }
-
-    #actions { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; min-height: 0; }
-    #actions button { font-size: 22px; font-weight: bold; border-radius: 12px; }
-    .fold { background: #c0392b; color: white; }
-    .call { background: #2980b9; color: white; }
-    .raise { background: #f1c40f; color: black; }
-    .allin { background: #8e44ad; color: white; }
-
+    #message { font-style: italic; font-size: 12px; color: #9db3a5; text-align: center; min-height: 16px; }
     #hand { display: flex; gap: 6px; }
     #hand button { flex: 1; }
-    .test { font-size: 12px; background: #555; color: white; border-radius: 8px; padding: 10px 2px; }
-    #hand .test { font-size: 14px; padding: 12px 2px; }
-
-    #footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    #roomLabel { background: #2c3e50; color: white; font-size: 13px; font-weight: bold; letter-spacing: 2px; border-radius: 8px; padding: 6px 10px; }
-    #blindInfo { font-size: 12px; opacity: 0.9; }
+    .test { font-size: 14px; background: #25402f; color: #eef3ee; border-radius: 10px; padding: 12px 2px; }
+    #footer { display: flex; justify-content: space-between; align-items: center; }
+    #roomLabel { background: #14281d; color: #9db3a5; font-size: 12px; font-weight: 700; letter-spacing: 2px; border-radius: 8px; padding: 6px 10px; border: 1px solid #25402f; }
+    #blindInfo { font-size: 12px; color: #9db3a5; }
   </style>
 </head>
 <body>
@@ -198,30 +212,33 @@
 
   <!-- ================= GAME SCREEN ================= -->
   <div id="game" class="hidden">
-    <div id="top">
-      <div class="box"><div class="label">POT</div><div class="big" id="pot">0</div></div>
-      <div class="box"><div class="label">TO CALL</div><div class="big" id="toCall">0</div></div>
-      <div class="box"><div class="label">YOUR STACK</div><div class="big" id="stack">0</div></div>
-      <button id="gear" onclick="openMenu()">&#9881;</button>
+    <div id="hdr">
+      <div><div class="mut" id="handLbl"></div><div id="street"></div></div>
+      <button id="gear" aria-label="Menu" onclick="openMenu()">&#9776;</button>
     </div>
-
-    <div id="message"></div>
-
-    <div id="turnBar"></div>
-
+    <div id="steps"></div>
+    <div id="potBox"><div class="mut">POT</div><div id="pot">0</div><div id="potSub"></div></div>
     <div id="players"></div>
+    <div id="turnBar"></div>
+    <div id="info"><span>To call <b id="toCall">0</b></span><span>Your stack <b id="stack">0</b></span></div>
 
-    <div class="box">
-      <div class="label">RAISE BY: <b id="raiseAmt">0</b><span id="minRaiseTxt"></span></div>
+    <div id="sizer">
+      <div id="sizerTop"><span class="mut">RAISE BY <span id="minRaiseTxt"></span></span><span id="raiseAmt">0</span></div>
       <div id="raiseRow"></div>
+      <div id="quick">
+        <button class="q" id="btnUndoChip" onclick="undoChip()">Undo chip</button>
+        <button class="q" id="btnMin" onclick="minRaiseBtn()">Min</button>
+        <button class="q" id="btnAllIn" onclick="allIn()">All-in</button>
+      </div>
     </div>
 
     <div id="actions">
       <button class="fold" id="btnFold" onclick="fold()">Fold</button>
       <button class="call" id="btnCall" onclick="callOrCheck()">Check</button>
       <button class="raise" id="btnRaise" onclick="raise()">Bet</button>
-      <button class="allin" id="btnAllIn" onclick="allIn()">ALL IN</button>
     </div>
+
+    <div id="message"></div>
 
     <div id="hand" class="hidden">
       <button class="test" id="btnDeal" onclick="dealHand()">Deal hand</button>
@@ -272,6 +289,7 @@
     let roomRef = null, room = null, roomCode = "";
     let myId = null, myName = "";
     let raiseAmount = 0;       // raise you're building (only on your phone)
+    let chipLog = [];          // chips tapped for the current raise, so Undo chip can remove the last one
     let selectedIds = [];      // winners the host has tapped (only on host's phone)
     let wasMyTurn = false;
     let lastChipsJson = "";
@@ -321,9 +339,9 @@
       startStack: 1000, smallBlind: 5, bigBlind: 10,
       chips: [
         { value: 1,   color: "#ffffff" },
-        { value: 5,   color: "#e74c3c" },
-        { value: 25,  color: "#27ae60" },
-        { value: 100, color: "#000000" }
+        { value: 5,   color: "#c0392b" },
+        { value: 25,  color: "#1b7f46" },
+        { value: 100, color: "#111111" }
       ]
     };
     let localSettings = loadSettings();
@@ -439,7 +457,7 @@
       roomCode = code;
       roomRef = db.ref("rooms/" + code);
       lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = "";
-      selectedIds = []; raiseAmount = 0; wasMyTurn = false; leavingSelf = false;
+      selectedIds = []; raiseAmount = 0; chipLog = []; wasMyTurn = false; leavingSelf = false;
       roomRef.on("value", snap => {
         if (leavingSelf) { leaveRoom(""); return; }
         let r = snap.val();
@@ -454,7 +472,7 @@
     function leaveRoom(msg) {
       if (roomRef) roomRef.off();
       roomRef = null; room = null; myId = null; roomCode = "";
-      selectedIds = []; raiseAmount = 0; lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = ""; wasMyTurn = false;
+      selectedIds = []; raiseAmount = 0; chipLog = []; lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = ""; wasMyTurn = false;
       document.title = "Poker Chips";
       $("homeError").innerText = msg || "";
       show("home");
@@ -973,9 +991,24 @@
       return amount;
     }
 
-    function addChip(v) { raiseAmount += v; render(); }
-    function clearRaise() { raiseAmount = 0; render(); }
     function flash(text) { $("message").innerText = text; }
+
+    // ----- Building your raise (only on your phone, nothing is sent until you press Raise) -----
+    function addChip(v) {
+      if (raiseAmount === 0) chipLog = [];
+      chipLog.push(v); raiseAmount += v; render();
+    }
+    function undoChip() {
+      if (!chipLog.length) { raiseAmount = 0; render(); return; }   // e.g. after Min
+      raiseAmount = Math.max(0, raiseAmount - chipLog.pop());
+      render();
+    }
+    function minRaiseBtn() {
+      if (!room) return;
+      chipLog = [];
+      raiseAmount = room.minRaise || room.settings.bigBlind;
+      render();
+    }
 
     function callOrCheck() {
       turnAct((r, p) => {
@@ -1006,7 +1039,7 @@
         putIn(r, p, need + amt);
         say(r, p.name + (p.stack === 0 ? " is ALL IN, " : " ") + (hadBet ? "raised to " : "bet ") + p.bet + ".");
       });
-      raiseAmount = 0; render();
+      raiseAmount = 0; chipLog = []; render();
     }
 
     function allIn() {
@@ -1016,11 +1049,12 @@
         putIn(r, p, all);
         say(r, p.name + " went ALL IN (" + p.bet + " this round).");
       });
-      raiseAmount = 0; render();
+      raiseAmount = 0; chipLog = []; render();
     }
 
     function fold() {
       turnAct((r, p) => { p.folded = true; say(r, p.name + " folded."); });
+      raiseAmount = 0; chipLog = [];
     }
 
     // ----- Host-only actions -----
@@ -1054,7 +1088,7 @@
         say(r, "Hand " + r.hand + ": " + r.players[sb].name + " small blind, " + r.players[bb].name + " big blind.");
         advance(r, bb);   // first to act is the next player after the big blind
       }, true);
-      selectedIds = []; raiseAmount = 0; render();
+      selectedIds = []; raiseAmount = 0; chipLog = []; render();
     }
 
     function skipTurn() {
@@ -1087,7 +1121,7 @@
         autoSettle(r);
         if (r.live && r.pots) r.msg = r.msg + " Next: " + potLabel(r) + ".";
       }, true);
-      selectedIds = []; raiseAmount = 0; render();
+      selectedIds = []; raiseAmount = 0; chipLog = []; render();
     }
 
     // =====================================================
@@ -1101,17 +1135,13 @@
         let b = document.createElement("button");
         b.className = "chip";
         b.innerText = c.value;
+        b.setAttribute("aria-label", "Add " + c.value);
         b.style.background = c.color;
         b.style.color = tc;
         b.style.borderColor = tc;          // black dashes on light chips, white on dark ones
         b.onclick = () => addChip(c.value);
         row.appendChild(b);
       });
-      let clear = document.createElement("button");
-      clear.className = "test";
-      clear.innerText = "Clear";
-      clear.onclick = clearRaise;
-      row.appendChild(clear);
     }
 
     function renderPlayers() {
@@ -1119,43 +1149,45 @@
       box.innerHTML = "";
       let elig = room.pots ? currentElig() : null;     // only set at showdown
       selectedIds = selectedIds.filter(id => room.players[id] && (!elig || elig.includes(id)));
-      let ids = Object.keys(room.players).sort((a, b) => room.players[a].order - room.players[b].order);
+      let ids = seatOrder(room);
+      let nextId = null;
+      // During a hand, list players in action order, starting with whoever is up
+      if (room.live && room.turn && ids.includes(room.turn)) {
+        let i = ids.indexOf(room.turn);
+        ids = ids.slice(i).concat(ids.slice(0, i));
+        nextId = nextAfter(room, room.turn, id => !room.players[id].folded && room.players[id].stack > 0);
+        if (nextId === room.turn) nextId = null;
+      }
       ids.forEach(id => {
         let p = room.players[id];
         let isTurn = room.live && room.turn === id;
         let card = document.createElement("div");
-        card.className = "pcard" + (id === myId ? " me" : "") + (p.folded ? " folded" : "") +
+        card.className = "s pcard" + (id === myId ? " me" : "") + (p.folded ? " folded" : "") +
                          (selectedIds.includes(id) ? " sel" : "") + (isTurn ? " turn" : "") +
                          (elig && !elig.includes(id) ? " noelig" : "");
         card.dataset.id = id;
 
-        let n = document.createElement("div"); n.className = "pname";
+        let n = document.createElement("b");
         n.textContent = (id === room.host ? "\u2605 " : "") + p.name;
-        let s = document.createElement("div"); s.className = "pstack"; s.textContent = p.stack;
-        let b = document.createElement("div"); b.className = "pbet";
-        if (p.bet > 0) b.textContent = "bet " + p.bet;
-        else if (p.folded) b.textContent = p.stack <= 0 ? "out" : "folded";
-        else if (room.live && p.stack <= 0) b.textContent = "all in";
-        else b.textContent = "\u00a0";
+        // Position chips: D (dealer), S (small blind), B (big blind)
+        [["D", room.dealer === id, "bD"], ["S", room.live && room.sb === id, "bS"], ["B", room.live && room.bb === id, "bB"]]
+          .forEach(([letter, on, cls]) => {
+            if (!on) return;
+            let d = document.createElement("span");
+            d.className = "badge " + cls; d.textContent = letter;
+            n.appendChild(d);
+          });
 
-        // Position chips: D (dealer), S (small blind), B (big blind).
-        let badges = document.createElement("div"); badges.className = "badges";
-        let count = 0;
-        function addBadge(letter, cls) {
-          let d = document.createElement("div");
-          d.className = "badge " + cls; d.textContent = letter;
-          badges.appendChild(d); count++;
-        }
-        if (room.dealer === id) addBadge("D", "bD");
-        if (room.live && room.sb === id) addBadge("S", "bS");
-        if (room.live && room.bb === id) addBadge("B", "bB");
+        let s = document.createElement("i"); s.textContent = p.stack;
+        let u = document.createElement("u");
+        if (isTurn) u.textContent = "NOW";
+        else if (id === nextId) u.textContent = "NEXT";
+        else if (p.folded) u.textContent = p.stack <= 0 ? "Out" : "Folded";
+        else if (p.bet > 0) u.textContent = "Bet " + p.bet;
+        else if (room.live && p.stack <= 0) u.textContent = "All in";
+        else u.textContent = "\u00a0";
 
-        // Keep the name from sliding under the chips
-        n.style.paddingLeft = count === 2 ? "2px" : (count === 1 ? "18px" : "2px");
-        n.style.paddingRight = count === 0 ? "2px" : (count * 18 + 2) + "px";
-
-        card.append(n, s, b);
-        if (count) card.appendChild(badges);
+        card.append(n, s, u);
         box.appendChild(card);
       });
       $("btnAward").innerText =
@@ -1174,28 +1206,43 @@
       let minR = room.minRaise || S.bigBlind;
 
       $("pot").innerText = room.pot || 0;
+      $("potSub").innerText = room.pots ? potLabel(room) : "";
       $("toCall").innerText = need;
       $("stack").innerText = me.stack;
       $("raiseAmt").innerText = raiseAmount;
-      $("minRaiseTxt").innerText = room.live && room.turn ? "  (min " + minR + ")" : "";
+      $("minRaiseTxt").innerText = room.live && room.turn ? "(min " + minR + ")" : "";
       $("roomLabel").innerText = roomCode;
-      $("blindInfo").innerText = "Blinds " + S.smallBlind + "/" + S.bigBlind +
-                                 (room.live ? " \u00b7 " + PHASES[room.phase || 0] : "");
+      $("blindInfo").innerText = "Blinds " + S.smallBlind + "/" + S.bigBlind;
+      $("handLbl").innerText = "HAND " + (room.hand || 0) + " \u00b7 ROOM " + roomCode;
+      $("street").innerText = room.live ? PHASES[room.phase || 0] : "Waiting to deal";
       $("message").innerText = connected ? (room.msg || "") : "Reconnecting...";
       $("btnCall").innerText = need === 0 ? "Check" : "Call " + Math.min(need, me.stack);
       $("btnRaise").innerText = (room.currentBet || 0) > 0 ? "Raise" : "Bet";
 
-      // Turn bar
-      let bar = $("turnBar"), t;
-      if (!room.live) t = isHost ? "Tap Deal hand to start" : "Waiting for the host to deal...";
+      // Street tracker
+      let cur = room.live ? Math.min(room.phase || 0, 4) : -1;
+      $("steps").innerHTML = PHASES.slice(0, 4).map((n, i) =>
+        '<div class="st' + (i < cur ? " done" : i === cur ? " now" : "") + '">' + n + '</div>').join("");
+
+      // Turn banner
+      let bar = $("turnBar"), head, sub = "";
+      if (!room.live) head = isHost ? "Tap Deal hand to start" : "Waiting for the host to deal...";
       else if (room.turn) {
         let tp = room.players[room.turn];
-        t = myTurn ? "\u25B6 YOUR TURN" : "Waiting for " + (tp ? tp.name : "...") + "...";
-      } else if (room.pots) {
-        t = isHost ? potLabel(room) + ": pick winner(s)" : "Showdown: " + potLabel(room);
-      } else t = "Showdown";
-      bar.innerText = t;
-      bar.classList.toggle("mine", myTurn);
+        if (myTurn) {
+          head = "YOUR TURN";
+          sub = (need > 0 ? "Call " + Math.min(need, me.stack) + " to stay in" : "Check or bet") + " \u00b7 Min raise " + minR;
+        } else {
+          head = "Waiting for " + (tp ? tp.name : "...") + "...";
+          let nx = nextAfter(room, room.turn, id => !room.players[id].folded && room.players[id].stack > 0);
+          if (nx === myId) sub = "You're up next";
+        }
+      } else if (room.pots) head = isHost ? potLabel(room) + ": pick winner(s)" : "Showdown: " + potLabel(room);
+      else head = "Showdown";
+      bar.className = myTurn ? "mine" : "";
+      bar.textContent = "";
+      let hb = document.createElement("b"); hb.textContent = head; bar.appendChild(hb);
+      if (sub) { let sp = document.createElement("span"); sp.textContent = sub; bar.appendChild(sp); }
 
       // Your turn: chime + buzz (vibration works on Android only) + tab title
       if (myTurn && !wasMyTurn) {
@@ -1205,8 +1252,9 @@
       wasMyTurn = myTurn;
       document.title = myTurn ? "\u25B6 Your turn!" : "Poker Chips";
 
-      // Action buttons only work on your turn
-      for (let id of ["btnFold", "btnCall", "btnRaise", "btnAllIn"]) $(id).disabled = !myTurn;
+      // Buttons only work on your turn
+      for (let id of ["btnFold", "btnCall", "btnRaise", "btnAllIn", "btnMin"]) $(id).disabled = !myTurn;
+      $("btnUndoChip").disabled = !myTurn || raiseAmount <= 0;
 
       // Host controls
       $("hand").classList.toggle("hidden", !isHost);
