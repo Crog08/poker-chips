@@ -32,6 +32,14 @@
     #home h1 { margin: 0 0 4px; font-size: 30px; }
     #homeError { color: #ffd2d2; min-height: 36px; font-size: 14px; }
     #codeInput { text-transform: uppercase; letter-spacing: 6px; font-size: 26px; }
+    #rejoinBox { border: 1px solid #f2c14e; }
+
+    /* ---------- CLAIM A SEAT SCREEN ---------- */
+    #claim { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto; overflow-y: auto;
+             display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    #claim h1 { margin: 0; font-size: 26px; }
+    #claimList { display: flex; flex-direction: column; gap: 8px; }
+    #claimMsg { min-height: 18px; font-size: 14px; color: #ffd2d2; }
 
     /* ---------- MENU / PLAYERS / HISTORY SCREENS ---------- */
     #menu, #pscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
@@ -44,6 +52,7 @@
     .prow input[type=number] { width: 80px; }
     .prow button { font-size: 14px; border-radius: 8px; padding: 9px 10px; color: white; }
     .prow .set { background: #2f6fb0; }
+    .prow .mk { background: #6b5a2a; }
     .prow .kick { background: #b33a32; }
 
     #hscreen { height: 100%; padding: 12px; max-width: 460px; margin: 0 auto;
@@ -102,10 +111,16 @@
     .s.folded { opacity: .45; }
     .s.noelig { opacity: .35; }
     .s.sel { background: #1d4f7a; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; background: #3fbf7f; }
+    .dot.off { background: #7a7a7a; }
     .badge { display: inline-block; border-radius: 50%; padding: 1px 4px; font-size: 9px; margin-left: 3px; }
     .bD { background: #fff; color: #111; }
     .bS { background: #0f766e; color: #fff; }
     .bB { background: #b33a32; color: #fff; }
+
+    #hostBanner { border-radius: 12px; padding: 10px 14px; background: #2a2410; border: 1px solid #f2c14e;
+                  font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    #hostBanner button { background: #f2c14e; color: #1a1405; font-weight: 800; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 
     #turnBar { border-radius: 12px; padding: 10px 14px; background: #14281d; border: 1px solid #25402f; font-size: 14px; }
     #turnBar b { display: block; font-weight: 800; }
@@ -143,6 +158,10 @@
   <!-- ================= HOME SCREEN ================= -->
   <div id="home">
     <h1>Poker Chips</h1>
+    <div class="box hidden" id="rejoinBox">
+      <div class="label">YOU WERE IN A GAME</div>
+      <button class="bigBtn start" id="btnRejoin" onclick="rejoinLast()">Rejoin room</button>
+    </div>
     <div class="box">
       <div class="label">YOUR NAME</div>
       <input type="text" id="nameInput" maxlength="12" placeholder="Name">
@@ -154,6 +173,16 @@
       <button class="bigBtn secondary" onclick="joinRoom()">Join room</button>
     </div>
     <div id="homeError"></div>
+  </div>
+
+  <!-- ================= CLAIM A SEAT SCREEN ================= -->
+  <div id="claim" class="hidden">
+    <h1>Welcome back?</h1>
+    <div class="label">If you got disconnected, take your old seat back. Only seats that are offline are listed.</div>
+    <div id="claimList"></div>
+    <div id="claimMsg"></div>
+    <button class="bigBtn secondary" onclick="claimNew()">Join as a new player</button>
+    <button class="bigBtn secondary" onclick="show('home')">Back</button>
   </div>
 
   <!-- ================= MENU SCREEN ================= -->
@@ -180,7 +209,7 @@
   <!-- ================= PLAYERS SCREEN (host) ================= -->
   <div id="pscreen" class="hidden">
     <h1>Players &amp; chips</h1>
-    <div class="label">Type a new stack and tap Set to fix mistakes. Best done between hands. Undo is cleared when you change chips or remove someone.</div>
+    <div class="label">Type a new stack and tap Set to fix mistakes. Tap the star to make someone the host. Best done between hands. Undo is cleared when you change chips or remove someone.</div>
     <div id="pMsg"></div>
     <div id="plist"></div>
     <button class="bigBtn secondary menuBtn" onclick="show('menu')">Back</button>
@@ -219,6 +248,7 @@
     <div id="steps"></div>
     <div id="potBox"><div class="mut">POT</div><div id="pot">0</div><div id="potSub"></div></div>
     <div id="players"></div>
+    <div id="hostBanner" class="hidden"><span id="hostMsg"></span><button id="btnTakeover" onclick="takeOver()">Take over</button></div>
     <div id="turnBar"></div>
     <div id="info"><span>To call <b id="toCall">0</b></span><span>Your stack <b id="stack">0</b></span></div>
 
@@ -272,22 +302,38 @@
     const $ = id => document.getElementById(id);
     const NOT_READY = "Firebase isn't set up yet. Paste your firebaseConfig into the code.";
     const PHASES = ["Pre-flop", "Flop", "Turn", "River", "Showdown"];
-    const SCREENS = ["home", "settings", "game", "menu", "pscreen", "hscreen"];
+    const SCREENS = ["home", "claim", "settings", "game", "menu", "pscreen", "hscreen"];
+
+    // ---------- Timing rules ----------
+    const HOST_WAIT = 60 * 1000;      // host must be offline this long before someone can take over
+    const SKIP_WAIT = 20 * 1000;      // a player must be offline this long before anyone can skip their turn
+    const ROOM_TTL  = 5 * 60 * 1000;  // an empty room closes after this long with no activity
 
     // ---------- Connect to Firebase ----------
     let db = null;
     let connected = false;
+    let clockOffset = 0;               // difference between this phone's clock and Firebase's
+    const now = () => Date.now() + clockOffset;
+    const SV = () => firebase.database.ServerValue.TIMESTAMP;
+
     try {
       if (!String(firebaseConfig.apiKey).startsWith("PASTE")) {
         firebase.initializeApp(firebaseConfig);
         db = firebase.database();
-        db.ref(".info/connected").on("value", s => { connected = s.val() === true; render(); });
+        db.ref(".info/serverTimeOffset").on("value", s => { clockOffset = s.val() || 0; });
+        db.ref(".info/connected").on("value", s => {
+          connected = s.val() === true;
+          if (connected && announced && room) announce();   // reconnected: say we're back online
+          render();
+        });
       }
     } catch (e) { console.error(e); }
 
     // ---------- State ----------
     let roomRef = null, room = null, roomCode = "";
     let myId = null, myName = "";
+    let announced = false;     // have we registered our online/offline status in this room yet?
+    let claimState = null;     // {code, name} while the "take your seat back" screen is open
     let raiseAmount = 0;       // raise you're building (only on your phone)
     let chipLog = [];          // chips tapped for the current raise, so Undo chip can remove the last one
     let selectedIds = [];      // winners the host has tapped (only on host's phone)
@@ -297,6 +343,24 @@
     let lastLogSig = "";
     let leavingSelf = false;
     let setupMode = "create";  // create | edit | view
+
+    // ---------- Remember who you are (survives closing the browser) ----------
+    function remember(code, id) {
+      try { localStorage.setItem("pokerPid_" + code, id); localStorage.setItem("pokerLast", code); } catch (e) {}
+    }
+    function forget(code) {
+      try {
+        localStorage.removeItem("pokerPid_" + code);
+        if (localStorage.getItem("pokerLast") === code) localStorage.removeItem("pokerLast");
+      } catch (e) {}
+    }
+    function savedId(code) { try { return localStorage.getItem("pokerPid_" + code); } catch (e) { return null; } }
+    function refreshRejoin() {
+      let code = null;
+      try { code = localStorage.getItem("pokerLast"); } catch (e) {}
+      $("rejoinBox").classList.toggle("hidden", !code);
+      if (code) $("btnRejoin").textContent = "Rejoin room " + code;
+    }
 
     // ---------- Sound ----------
     let soundOn = true;
@@ -360,6 +424,7 @@
     function show(which) {
       for (let s of SCREENS) $(s).classList.toggle("hidden", s !== which);
       if (which === "menu") $("menuMsg").innerText = "";
+      if (which === "home") refreshRejoin();
     }
     function visible(id) { return !$(id).classList.contains("hidden"); }
 
@@ -371,7 +436,7 @@
     }
 
     // =====================================================
-    // HOME: create or join a room
+    // HOME: create, join, rejoin, or take a seat back
     // =====================================================
     function getName() {
       let n = $("nameInput").value.trim();
@@ -410,68 +475,171 @@
       if (problem) { err.innerText = problem; return; }
       try {
         localSettings = s; saveSettings();
+        await syncClock();
         let code = await makeUniqueCode();
         let id = newId();
         await db.ref("rooms/" + code).set({
-          host: id, settings: s, pot: 0, currentBet: 0, hand: 0, live: false,
+          host: id, settings: s, pot: 0, currentBet: 0, hand: 0, live: false, lastActive: now(),
           msg: "Room " + code + " is open. Host taps Deal hand when everyone has joined.",
-          players: { [id]: { name: myName, stack: s.startStack, bet: 0, total: 0, folded: false, acted: false, order: Date.now() } }
+          players: { [id]: { name: myName, stack: s.startStack, bet: 0, total: 0, folded: false, acted: false, online: true, order: Date.now() } }
         });
         myId = id;
-        sessionStorage.setItem("pokerPid_" + code, id);
+        remember(code, id);
         enterRoom(code);
       } catch (ex) { err.innerText = "Couldn't create the room: " + ex.message; }
     }
 
-    async function joinRoom() {
-      let err = $("homeError");
+    async function syncClock() {
+      try { let s = await db.ref(".info/serverTimeOffset").once("value"); clockOffset = s.val() || 0; } catch (e) {}
+    }
+
+    // A room is "closed" when nobody is online and it's been quiet for ROOM_TTL
+    function isExpired(r) {
+      if (!r || !r.lastActive) return false;
+      if (now() - r.lastActive <= ROOM_TTL) return false;
+      return !Object.values(r.players || {}).some(p => p && p.online === true);
+    }
+
+    function joinRoom() {
       let n = getName();
       if (!n) return;
-      if (!db) { err.innerText = NOT_READY; return; }
       let code = $("codeInput").value.trim().toUpperCase();
-      if (code.length !== 4) { err.innerText = "Room codes are 4 letters."; return; }
+      if (code.length !== 4) { $("homeError").innerText = "Room codes are 4 letters."; return; }
+      openRoom(code, n);
+    }
+
+    function rejoinLast() {
+      let code = null;
+      try { code = localStorage.getItem("pokerLast"); } catch (e) {}
+      if (!code) { refreshRejoin(); return; }
+      let n = $("nameInput").value.trim();
+      openRoom(code, n);
+    }
+
+    // One door into a room: same device -> straight back in; new device or lost seat -> choose a seat
+    async function openRoom(code, name) {
+      let err = $("homeError");
+      err.innerText = "";
+      if (!db) { err.innerText = NOT_READY; return; }
       try {
+        await syncClock();
         let snap = await db.ref("rooms/" + code).once("value");
-        if (!snap.exists()) { err.innerText = "Room " + code + " not found."; return; }
+        if (!snap.exists()) { forget(code); refreshRejoin(); err.innerText = "Room " + code + " not found."; return; }
         let r = snap.val();
-        let saved = sessionStorage.getItem("pokerPid_" + code);
-        if (saved && r.players && r.players[saved]) {
-          myId = saved;                       // rejoining with the same stack
-        } else {
-          myId = newId();
-          let taken = Object.values(r.players || {}).map(p => p.name);
-          let finalName = n, k = 2;
-          while (taken.includes(finalName)) finalName = n + " " + k++;
-          // Joining mid-hand? You sit out until the next deal.
-          await db.ref("rooms/" + code + "/players/" + myId).set({
-            name: finalName, stack: r.settings.startStack, bet: 0, total: 0, folded: !!r.live, acted: false, order: Date.now()
-          });
-          await db.ref("rooms/" + code + "/msg").set(finalName + " joined" + (r.live ? " (plays next hand)." : "."));
-          sessionStorage.setItem("pokerPid_" + code, myId);
+        if (isExpired(r)) {
+          await db.ref("rooms/" + code).remove();
+          forget(code); refreshRejoin();
+          err.innerText = "Room " + code + " closed after 5 minutes with no activity.";
+          return;
         }
-        enterRoom(code);
+        let players = r.players || {};
+        let saved = savedId(code);
+        if (saved && players[saved] && players[saved].name) { myId = saved; remember(code, saved); enterRoom(code); return; }
+
+        let seats = Object.entries(players).filter(([id, p]) => p && p.name && p.online !== true);
+        if (seats.length) { showClaim(code, name, players); return; }
+        if (!name) { err.innerText = "Type your name first."; return; }
+        await joinAsNew(code, name);
       } catch (ex) { err.innerText = "Couldn't join: " + ex.message; }
+    }
+
+    async function joinAsNew(code, name) {
+      let snap = await db.ref("rooms/" + code).once("value");
+      if (!snap.exists()) throw new Error("That room is gone.");
+      let r = snap.val();
+      let id = newId();
+      let taken = Object.values(r.players || {}).map(p => p && p.name);
+      let finalName = name, k = 2;
+      while (taken.includes(finalName)) finalName = name + " " + k++;
+      // Joining mid-hand? You sit out until the next deal.
+      await db.ref("rooms/" + code + "/players/" + id).set({
+        name: finalName, stack: r.settings.startStack, bet: 0, total: 0, folded: !!r.live, acted: false, online: true, order: Date.now()
+      });
+      await db.ref("rooms/" + code + "/msg").set(finalName + " joined" + (r.live ? " (plays next hand)." : "."));
+      myId = id;
+      remember(code, id);
+      enterRoom(code);
+    }
+
+    function showClaim(code, name, players) {
+      claimState = { code: code, name: name };
+      let list = $("claimList");
+      list.innerHTML = "";
+      Object.entries(players)
+        .filter(([id, p]) => p && p.name && p.online !== true)
+        .sort((a, b) => a[1].order - b[1].order)
+        .forEach(([id, p]) => {
+          let b = document.createElement("button");
+          b.className = "bigBtn secondary menuBtn";
+          b.textContent = p.name + " \u00b7 " + p.stack + " chips";
+          b.onclick = () => claimSeat(id);
+          list.appendChild(b);
+        });
+      $("claimMsg").textContent = "";
+      show("claim");
+    }
+
+    async function claimSeat(id) {
+      if (!claimState) return;
+      let code = claimState.code;
+      try {
+        let snap = await db.ref("rooms/" + code + "/players/" + id).once("value");
+        let p = snap.val();
+        if (!p || !p.name) { $("claimMsg").textContent = "That seat is gone."; return; }
+        if (p.online === true) { $("claimMsg").textContent = p.name + " is online right now."; return; }
+        myId = id;
+        remember(code, id);
+        enterRoom(code);
+      } catch (ex) { $("claimMsg").textContent = "Couldn't take that seat: " + ex.message; }
+    }
+
+    async function claimNew() {
+      if (!claimState) return;
+      let name = claimState.name || $("nameInput").value.trim();
+      if (!name) { $("claimMsg").textContent = "Go back and type your name first."; return; }
+      try { await joinAsNew(claimState.code, name); }
+      catch (ex) { $("claimMsg").textContent = "Couldn't join: " + ex.message; }
     }
 
     function enterRoom(code) {
       roomCode = code;
       roomRef = db.ref("rooms/" + code);
       lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = "";
-      selectedIds = []; raiseAmount = 0; chipLog = []; wasMyTurn = false; leavingSelf = false;
+      selectedIds = []; raiseAmount = 0; chipLog = []; wasMyTurn = false; leavingSelf = false; announced = false;
       roomRef.on("value", snap => {
         if (leavingSelf) { leaveRoom(""); return; }
         let r = snap.val();
-        if (!r) { leaveRoom("That room no longer exists."); return; }
-        if (!r.players || !r.players[myId]) { leaveRoom("You're no longer in that room."); return; }
+        if (!r) { forget(roomCode); leaveRoom("That room no longer exists."); return; }
+        // ignore half-written seats (no name)
+        Object.keys(r.players || {}).forEach(id => { if (!r.players[id] || !r.players[id].name) delete r.players[id]; });
+        if (!r.players || !r.players[myId]) { forget(roomCode); leaveRoom("You're no longer in that room."); return; }
         room = r;
+        if (!announced) { announced = true; announce(); }
         render();
       });
       show("game");
     }
 
+    // Tell the room we're online, and ask Firebase to mark us offline if we ever drop
+    function announce() {
+      if (!roomRef || !room || !room.players || !room.players[myId]) return;
+      let pRef = roomRef.child("players/" + myId);
+      pRef.onDisconnect().update({ online: false, offAt: SV() }).then(() => {
+        if (roomRef && room && room.players && room.players[myId]) pRef.update({ online: true, offAt: null });
+      }).catch(() => {});
+      roomRef.child("lastActive").onDisconnect().set(SV()).catch(() => {});
+      roomRef.child("lastActive").set(SV()).catch(() => {});
+    }
+
     function leaveRoom(msg) {
+      if (roomRef && myId) {
+        try {
+          roomRef.child("players/" + myId).onDisconnect().cancel();
+          roomRef.child("lastActive").onDisconnect().cancel();
+        } catch (e) {}
+      }
       if (roomRef) roomRef.off();
-      roomRef = null; room = null; myId = null; roomCode = "";
+      roomRef = null; room = null; myId = null; roomCode = ""; announced = false;
       selectedIds = []; raiseAmount = 0; chipLog = []; lastChipsJson = ""; lastPlayersSig = ""; lastLogSig = ""; wasMyTurn = false;
       document.title = "Poker Chips";
       $("homeError").innerText = msg || "";
@@ -530,6 +698,10 @@
           if (!prev.players[id]) {
             prev.players[id] = cur[id];
             if (prev.live) { prev.players[id].folded = true; prev.players[id].bet = 0; prev.players[id].total = 0; }
+          } else {
+            // online/offline status is about right now, so never rewind it
+            if (cur[id].online === undefined) delete prev.players[id].online; else prev.players[id].online = cur[id].online;
+            if (cur[id].offAt === undefined) delete prev.players[id].offAt; else prev.players[id].offAt = cur[id].offAt;
           }
         });
         prev.settings = r.settings;
@@ -557,7 +729,7 @@
         if (!r.players || Object.keys(r.players).length === 0) return null;   // last one out deletes the room
         return r;
       }).then(() => {
-        try { sessionStorage.removeItem("pokerPid_" + code); } catch (e) {}
+        forget(code);
         leaveRoom("");
       }).catch(() => { leavingSelf = false; });
     }
@@ -601,7 +773,7 @@
     }
 
     function playersSig() {
-      return Object.keys(room.players).map(id => id + ":" + room.players[id].name).join("|");
+      return Object.keys(room.players).map(id => id + ":" + room.players[id].name + ":" + (room.host === id)).join("|");
     }
 
     function renderPlayersList() {
@@ -622,9 +794,13 @@
         set.onclick = () => setPlayerStack(id, inp.value);
         row.append(name, inp, set);
         if (id !== myId) {
+          let mk = document.createElement("button"); mk.className = "mk"; mk.textContent = "\u2605";
+          mk.title = "Make host"; mk.setAttribute("aria-label", "Make " + p.name + " the host");
+          mk.onclick = () => makeHost(id);
           let kick = document.createElement("button"); kick.className = "kick"; kick.textContent = "\u2715";
+          kick.setAttribute("aria-label", "Remove " + p.name);
           kick.onclick = () => removePlayer(id);
-          row.appendChild(kick);
+          row.append(mk, kick);
         }
         box.appendChild(row);
       });
@@ -639,6 +815,20 @@
         delete r.undo;
         say(r, "Host set " + r.players[id].name + "'s stack to " + v + ".");
       }).then(res => { $("pMsg").innerText = res && res.committed ? "Saved." : "Couldn't save."; });
+    }
+
+    function makeHost(id) {
+      let p = room.players[id];
+      if (!p || !confirm("Make " + p.name + " the host? You'll lose host controls.")) return;
+      act(r => {
+        if (r.host !== myId || !r.players[id]) return false;
+        r.host = id;
+        delete r.undo;
+        say(r, r.players[id].name + " is now the host.");
+      }).then(res => {
+        if (res && res.committed) { show("game"); }
+        else $("pMsg").innerText = "Couldn't change host.";
+      });
     }
 
     function removePlayer(id) {
@@ -676,6 +866,31 @@
       }
       delete r.players[id];
       delete r.undo;
+    }
+
+    // =====================================================
+    // HOST OFFLINE: TAKE OVER
+    // =====================================================
+    function hostGoneFor() {
+      if (!room || room.host === myId) return -1;
+      let h = room.players[room.host];
+      if (!h || h.online !== false || !h.offAt) return -1;
+      return now() - h.offAt;
+    }
+
+    function takeOver() {
+      if (!roomRef) return;
+      let t = now();
+      roomRef.transaction(r => {
+        if (!r || !r.players || !r.players[myId] || r.host === myId) return;
+        let h = r.players[r.host];
+        // only allowed if the host really has been offline long enough
+        if (h && !(h.online === false && h.offAt && t - h.offAt >= HOST_WAIT)) return;
+        r.host = myId;
+        r.lastActive = t;
+        say(r, r.players[myId].name + " took over as host.");
+        return r;
+      });
     }
 
     // =====================================================
@@ -766,7 +981,7 @@
       let problem = validate(s);
       if (problem) { $("settingsError").innerText = problem; return; }
       localSettings = s; saveSettings();
-      roomRef.update({ settings: s, msg: "The host updated the settings." })
+      roomRef.update({ settings: s, msg: "The host updated the settings.", lastActive: now() })
         .then(() => show("game"))
         .catch(ex => { $("settingsError").innerText = "Couldn't save: " + ex.message; });
     }
@@ -955,6 +1170,8 @@
       if (!roomRef) return Promise.resolve({ committed: false });
       return roomRef.transaction(r => {
         if (!r || !r.players || !r.players[myId]) return;   // cancel
+        // clear out half-written seats (no name) so they can't confuse turn order
+        Object.keys(r.players).forEach(id => { if (!r.players[id] || !r.players[id].name) delete r.players[id]; });
         let snap = null;
         if (undoable) {
           let c = JSON.parse(JSON.stringify(r));
@@ -963,6 +1180,7 @@
         }
         if (fn(r, r.players[myId]) === false) return;       // cancel
         if (undoable) r.undo = snap;
+        r.lastActive = now();                               // keeps the room from closing
         return r;
       });
     }
@@ -1091,14 +1309,21 @@
       selectedIds = []; raiseAmount = 0; chipLog = []; render();
     }
 
+    // The host can skip anyone. Other players can skip someone who has been offline for SKIP_WAIT.
     function skipTurn() {
+      let t = now();
       act(r => {
-        if (r.host !== myId || !r.live || !r.turn) return false;
+        if (!r.live || !r.turn) return false;
         let id = r.turn;
         let p = r.players[id];
+        if (!p) return false;
+        let offline = p.online === false && p.offAt && t - p.offAt >= SKIP_WAIT;
+        let byHost = r.host === myId;
+        if (!byHost && !offline) return false;
         let need = (r.currentBet || 0) - (p.bet || 0);
-        if (need <= 0) { say(r, "Host skipped " + p.name + " (check)."); }
-        else { p.folded = true; say(r, "Host skipped " + p.name + " (fold)."); }
+        let who = byHost ? "Host skipped " : "Skipped offline player ";
+        if (need <= 0) { say(r, who + p.name + " (check)."); }
+        else { p.folded = true; say(r, who + p.name + " (fold)."); }
         p.acted = true;
         advance(r, id);
       }, true);
@@ -1161,6 +1386,7 @@
       ids.forEach(id => {
         let p = room.players[id];
         let isTurn = room.live && room.turn === id;
+        let offline = p.online === false;
         let card = document.createElement("div");
         card.className = "s pcard" + (id === myId ? " me" : "") + (p.folded ? " folded" : "") +
                          (selectedIds.includes(id) ? " sel" : "") + (isTurn ? " turn" : "") +
@@ -1168,7 +1394,11 @@
         card.dataset.id = id;
 
         let n = document.createElement("b");
-        n.textContent = (id === room.host ? "\u2605 " : "") + p.name;
+        let dot = document.createElement("span");
+        dot.className = "dot" + (offline ? " off" : "");
+        dot.setAttribute("aria-label", offline ? "offline" : "online");
+        n.appendChild(dot);
+        n.appendChild(document.createTextNode((id === room.host ? "\u2605 " : "") + p.name));
         // Position chips: D (dealer), S (small blind), B (big blind)
         [["D", room.dealer === id, "bD"], ["S", room.live && room.sb === id, "bS"], ["B", room.live && room.bb === id, "bB"]]
           .forEach(([letter, on, cls]) => {
@@ -1180,7 +1410,8 @@
 
         let s = document.createElement("i"); s.textContent = p.stack;
         let u = document.createElement("u");
-        if (isTurn) u.textContent = "NOW";
+        if (isTurn) u.textContent = offline ? "NOW \u00b7 offline" : "NOW";
+        else if (offline) u.textContent = "Offline";
         else if (id === nextId) u.textContent = "NEXT";
         else if (p.folded) u.textContent = p.stack <= 0 ? "Out" : "Folded";
         else if (p.bet > 0) u.textContent = "Bet " + p.bet;
@@ -1194,6 +1425,40 @@
         selectedIds.length === 0 ? "Pick winner" :
         selectedIds.length === 1 ? "Pay " + room.players[selectedIds[0]].name :
         "Split " + selectedIds.length + " ways";
+    }
+
+    // Things that depend on the clock (take-over countdown, skip-offline button). Runs every second.
+    function updateTimed() {
+      if (!room || !roomRef) return;
+      let isHost = room.host === myId;
+
+      // Host-offline banner
+      let gone = hostGoneFor();
+      let banner = $("hostBanner");
+      if (gone < 0) { banner.classList.add("hidden"); }
+      else {
+        banner.classList.remove("hidden");
+        let left = Math.ceil((HOST_WAIT - gone) / 1000);
+        if (left > 0) {
+          $("hostMsg").textContent = "Host is offline. Take over opens in " + left + "s.";
+          $("btnTakeover").classList.add("hidden");
+        } else {
+          $("hostMsg").textContent = "Host is offline.";
+          $("btnTakeover").classList.remove("hidden");
+        }
+      }
+
+      // Host buttons, plus "skip" for anyone when the current player is offline
+      let tp = room.live && room.turn ? room.players[room.turn] : null;
+      let skipOffline = !!(tp && tp.online === false && tp.offAt && now() - tp.offAt >= SKIP_WAIT);
+      let showDeal = isHost && !room.live;
+      let showSkip = !!(room.live && room.turn && (isHost || skipOffline));
+      let showAward = isHost && !!(room.live && room.pots);
+      $("btnDeal").classList.toggle("hidden", !showDeal);
+      $("btnSkip").classList.toggle("hidden", !showSkip);
+      $("btnSkip").innerText = isHost ? "Skip turn" : "Skip offline player";
+      $("btnAward").classList.toggle("hidden", !showAward);
+      $("hand").classList.toggle("hidden", !(showDeal || showSkip || showAward));
     }
 
     function render() {
@@ -1256,16 +1521,11 @@
       for (let id of ["btnFold", "btnCall", "btnRaise", "btnAllIn", "btnMin"]) $(id).disabled = !myTurn;
       $("btnUndoChip").disabled = !myTurn || raiseAmount <= 0;
 
-      // Host controls
-      $("hand").classList.toggle("hidden", !isHost);
-      $("btnDeal").classList.toggle("hidden", !!room.live);
-      $("btnSkip").classList.toggle("hidden", !(room.live && room.turn));
-      $("btnAward").classList.toggle("hidden", !(room.live && room.pots));
-
       let chipsJson = JSON.stringify(S.chips);
       if (chipsJson !== lastChipsJson) { lastChipsJson = chipsJson; buildChipButtons(); }
 
       renderPlayers();
+      updateTimed();
 
       // Keep the other screens fresh if they're open
       if (visible("menu")) updateMenu();
@@ -1287,6 +1547,14 @@
       selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : selectedIds.concat(id);
       render();
     };
+
+    // Clock-based checks once a second; a heartbeat once a minute so an open room never counts as "idle"
+    setInterval(updateTimed, 1000);
+    setInterval(() => {
+      if (connected && roomRef && room && room.players && room.players[myId]) {
+        roomRef.child("lastActive").set(SV()).catch(() => {});
+      }
+    }, 60 * 1000);
 
     try { $("nameInput").value = localStorage.getItem("pokerName") || ""; } catch (e) {}
     let urlRoom = new URLSearchParams(location.search).get("room");
