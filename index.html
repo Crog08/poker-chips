@@ -145,10 +145,12 @@
     .raise { background: #f2c14e; color: #1a1405; }
 
     #message { font-style: italic; font-size: 12px; color: #9db3a5; text-align: center; min-height: 16px; }
-    #hand { display: flex; gap: 6px; }
-    #hand button { flex: 1; }
-    .test { font-size: 14px; background: #25402f; color: #eef3ee; border-radius: 10px; padding: 12px 2px; }
-    #footer { display: flex; justify-content: space-between; align-items: center; }
+    #hand { flex: 1; display: flex; gap: 6px; justify-content: center; min-width: 0; }
+    #hand button { flex: 0 1 auto; white-space: nowrap; }
+    .test { font-size: 13px; font-weight: 700; background: #25402f; color: #eef3ee; border-radius: 10px; padding: 9px 12px; }
+    #btnDeal { background: #f2c14e; color: #1a1405; }
+    #footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #roomLabel, #blindInfo { flex: none; }
     #roomLabel { background: #14281d; color: #9db3a5; font-size: 12px; font-weight: 700; letter-spacing: 2px; border-radius: 8px; padding: 6px 10px; border: 1px solid #25402f; }
     #blindInfo { font-size: 12px; color: #9db3a5; }
   </style>
@@ -270,10 +272,14 @@
 
     <div id="message"></div>
 
-    <div id="hand" class="hidden">
-      <button class="test" id="btnDeal" onclick="dealHand()">Deal hand</button>
-      <button class="test hidden" id="btnSkip" onclick="skipTurn()">Skip turn</button>
-      <button class="test hidden" id="btnAward" onclick="awardPot()">Award pot</button>
+    <div id="footer">
+      <button id="roomLabel" onclick="shareRoom()"></button>
+      <div id="hand" class="hidden">
+        <button class="test" id="btnDeal" onclick="dealHand()">Deal hand</button>
+        <button class="test hidden" id="btnSkip" onclick="skipTurn()">Skip turn</button>
+        <button class="test hidden" id="btnAward" onclick="awardPot()">Award pot</button>
+      </div>
+      <div id="blindInfo"></div>
     </div>
 
     <div id="footer">
